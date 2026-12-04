@@ -2,7 +2,10 @@
 """
 Measure token footprint of the Fhorja components and project cache scenarios.
 
-Approximation: 4 chars per token (within ~10% of Claude / GPT tokenizers for English markdown).
+Approximation: 4 chars per token. Not calibrated against the Claude tokenizer: every figure
+here is an estimate, and the --exact-tokens path counts with an OpenAI tokenizer, which is
+exact for that tokenizer only. Claude's own count comes from the Anthropic count_tokens
+endpoint or from /context in a live Claude Code session.
 Counts in chars and words too, for triangulation.
 
 Output: a markdown report on stdout. Re-run after structural changes to see deltas.
@@ -43,7 +46,8 @@ MIN_CACHEABLE_OPUS_47 = 4096 # tokens; below this cache fails silently
 MEASURED_AVG_DESCRIPTION_TOKENS = 205
 
 # --exact-tokens path (opt-in, presence-gated per ADR-0046): use the o200k_base
-# tokenizer via tiktoken when it is installed; otherwise fall back to the chars/4
+# tokenizer via tiktoken when it is installed (OpenAI's tokenizer, so the count is exact for
+# o200k_base and still an estimate for Claude; the flag name is kept for compatibility); otherwise fall back to the chars/4
 # approximation and warn once. Default behavior (flag off) is unchanged.
 EXACT_TOKENS = False
 _ENCODER = None
@@ -72,7 +76,7 @@ def _exact_encoder():
     return _ENCODER
 
 def count_tokens(text: str) -> int:
-    """Token count for text: exact (o200k_base) when --exact-tokens is on and tiktoken
+    """Token count for text: o200k_base (not the Claude tokenizer) when --exact-tokens is on and tiktoken
     is present, otherwise the chars/CHARS_PER_TOKEN approximation (default, unchanged)."""
     enc = _exact_encoder()
     if enc is not None:
@@ -82,8 +86,8 @@ def count_tokens(text: str) -> int:
 def method_note() -> str:
     """Human-readable description of the active counting method."""
     if EXACT_TOKENS and _exact_encoder() is not None:
-        return "o200k_base via tiktoken (exact)"
-    return f"chars / {CHARS_PER_TOKEN:g} (approximation; ~10% precision vs Claude tokenizer)"
+        return "o200k_base via tiktoken (OpenAI tokenizer; an estimate for Claude, not calibrated)"
+    return f"chars / {CHARS_PER_TOKEN:g} (approximation; not calibrated against the Claude tokenizer)"
 
 def measure(path: Path) -> tuple[int, int, int]:
     """Return (chars, words, tokens_est)."""
@@ -468,7 +472,8 @@ def parse_args():
     p.add_argument("--no-suggest", action="store_true",
                    help="With --per-command (markdown): omit the suggested budget column.")
     p.add_argument("--exact-tokens", action="store_true",
-                   help="Count tokens with o200k_base via tiktoken when installed (exact); "
+                   help="Count tokens with o200k_base via tiktoken when installed (OpenAI tokenizer, "
+                        "an estimate for Claude); "
                         "falls back to the chars/4 approximation with a warning when it is not.")
     return p.parse_args()
 

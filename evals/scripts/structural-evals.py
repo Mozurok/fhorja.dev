@@ -5582,6 +5582,9 @@ def check_internal_refs_annotated(root=None):
 
 
 OLD_REPO_NAME = "my_work_tasks"
+# The hyphen form is the same name as a task-folder slug (projects/<client>__my-work-tasks/),
+# and it slipped past an underscore-only scan into a script banner; both forms are read.
+OLD_REPO_NAMES = (OLD_REPO_NAME, "my-work-tasks")
 OLD_REPO_NAME_DIRS = ("commands", ".claude/skills", "wos", "templates", "scripts")
 OLD_REPO_NAME_EXEMPT_DIRS = ("docs", "evals")
 OLD_REPO_NAME_EXEMPT_FILES = ("CHANGELOG.md", "CLAUDE.md")
@@ -5628,7 +5631,8 @@ def _old_repo_name_candidates(root):
 def check_private_repo_name_absent(root=None):
     """[D-10] The staging repository's old name is gone from the tree that ships.
 
-    The private repository used to be called `my_work_tasks`. Commands, skills, wos
+    The private repository used to be called `my_work_tasks`, and its task folders
+    spell it `my-work-tasks`; both forms are read. Commands, skills, wos
     topics, templates, scripts and the root docs named it as if every reader had that
     checkout; they now say the workflow repository or the task repository (ADR-0129
     tells the two apart). The scope is the one the slice's exit criterion greps:
@@ -5650,10 +5654,12 @@ def check_private_repo_name_absent(root=None):
             continue
         scanned += 1
         for n, line in enumerate(text.splitlines(), 1):
-            if OLD_REPO_NAME in line:
-                fails.append(f"{rel}:{n}: names the private repository `{OLD_REPO_NAME}`; "
-                             f"say the workflow repository or the task repository: "
-                             f"{line.strip()[:90]!r}")
+            for name in OLD_REPO_NAMES:
+                if name in line:
+                    fails.append(f"{rel}:{n}: names the private repository `{name}`; "
+                                 f"say the workflow repository or the task repository: "
+                                 f"{line.strip()[:90]!r}")
+                    break
     if scanned == 0:
         fails.append("no files in scope to scan; the check lost its subject")
     return (not fails, fails)

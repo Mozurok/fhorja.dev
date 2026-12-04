@@ -425,7 +425,8 @@ run_install_skills() {  # run_install_skills [extra-args...]
 
 rm -rf "$TMP/claude" "$TMP/cursor" "$TMP/codex" "$TMP/agents" "$TMP/kimi" "$TMP/home"
 mkdir -p "$TMP/home"
-rc=$(run_install_skills --profile=minimal --with-skills)
+# --claude-commands since ADR-0250: command files are opt-in, and this check counts them.
+rc=$(run_install_skills --profile=minimal --with-skills --claude-commands)
 out="$(cat "$TMP/out.txt")"
 skill_n="$(find "$TMP/claude/skills" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')"
 cmd_n="$(find "$TMP/claude/commands" -maxdepth 1 -name '*.md' 2>/dev/null | wc -l | tr -d ' ')"
@@ -517,6 +518,52 @@ elif ! grep -q 'Workflow docs (Claude)' "$TMP/out.txt" \
   fail "optional-doc dry-run reported unselected destinations or omitted Claude"
 else
   pass "optional-doc dry-run preserves trees and reports only selected destinations"
+fi
+
+# 7. A skills-only install still writes a payload root (C4, ADR-0250). The payload follows the
+#    tool selection, not the command flags, so a run that writes skills and no command file
+#    still lands the spec and wos/ for every selected tool, and the neutral root beside the
+#    shared skills root (~/.agents/workflow-docs by default; here CODEX_SKILLS_DIR moves the
+#    skills root, and the neutral root sits beside it) whenever that root is written.
+rm -rf "$TMP/claude" "$TMP/cursor" "$TMP/codex" "$TMP/agents" "$TMP/kimi" "$TMP/home"
+mkdir -p "$TMP/home"
+rc=$(run_install_skills)
+bad=""
+for d in claude/workflow-docs cursor/workflow-docs codex/workflow-docs kimi/workflow-docs agents/workflow-docs; do
+  st="$(payload_state "$TMP/$d")"
+  [ -z "$st" ] || bad="$bad $d:$st"
+done
+cmds=""
+for d in claude/commands codex/prompts cursor/commands; do [ -e "$TMP/$d" ] && cmds="$cmds $d"; done
+if [ "$rc" != "0" ]; then
+  fail "a skills-only install exited $rc"
+elif [ "$(find "$TMP/agents/skills" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')" = "0" ]; then
+  fail "a skills-only install wrote no skill to the shared root, so the neutral payload has no reader"
+elif [ -n "$bad" ]; then
+  fail "a skills-only install left a payload root absent or different:$bad"
+elif [ -n "$cmds" ]; then
+  fail "a skills-only install wrote command files to:$cmds"
+else
+  pass "a skills-only install writes no command file and ships the payload to all four tool roots and the neutral agents root"
+fi
+rm -rf "$TMP/claude" "$TMP/cursor" "$TMP/codex" "$TMP/agents" "$TMP/kimi"
+rc=$(run_install_skills --codex-only)
+if [ "$rc" != "0" ] || [ -n "$(payload_state "$TMP/codex/workflow-docs")" ] || [ -n "$(payload_state "$TMP/agents/workflow-docs")" ]; then
+  fail "--codex-only with skills and no --codex-prompts: exit $rc, codex payload '$(payload_state "$TMP/codex/workflow-docs")', agents payload '$(payload_state "$TMP/agents/workflow-docs")'"
+elif [ -e "$TMP/codex/prompts" ]; then
+  fail "--codex-only wrote ~/.codex/prompts without --codex-prompts"
+else
+  pass "--codex-only without --codex-prompts still ships the Codex payload and the neutral agents payload"
+fi
+rm -rf "$TMP/claude" "$TMP/cursor" "$TMP/codex" "$TMP/agents" "$TMP/kimi"
+rc=$(run_install_skills --claude-only)
+rc2=$(run_install --cursor-only)
+if [ "$rc" != "0" ] || [ "$rc2" != "0" ]; then
+  fail "--claude-only or --no-skills --cursor-only exited $rc / $rc2"
+elif [ -e "$TMP/agents/workflow-docs" ]; then
+  fail "the neutral agents payload was written by a run that wrote no skill to the shared root"
+else
+  pass "the neutral agents payload is written only when the shared skills root is"
 fi
 
 # LAST. The sandbox itself. Every installer destination defaults to ${HOME}/..., so anything

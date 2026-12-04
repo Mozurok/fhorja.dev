@@ -1,6 +1,6 @@
 # ADR-0228: Skills install where each tool reads them, and ~/.cursor/skills is opt-in
 
-- **Status**: Accepted
+- **Status**: Accepted; superseded in part by [ADR-0250](./0250-installer-writes-skills-by-default-and-commands-on-request.md): the wizard's everyday label and the Neutral sentence that says the installer writes command files to `~/.claude/commands`, because command files are opt-in from 2.2.0. The rest stands.
 - **Date**: 2026-09-23
 - **Supersedes**: in part, [ADR-0005](./0005-multi-tool-architecture.md), its sentence naming `~/.cursor/skills/` among the user-level mirror destinations. The rest of ADR-0005 stands.
 - **Tags**: installer, agent-skills, cursor, codex, claude-code, skill-listing, clean-orphans, skilloverrides, b19, b23

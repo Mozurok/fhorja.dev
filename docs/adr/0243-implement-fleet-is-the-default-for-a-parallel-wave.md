@@ -1,6 +1,6 @@
 # ADR-0243: implement-fleet is the default for a wave of two or more slices
 
-- **Status**: Accepted. The mechanism rests on provisional decisions of the 2026-09-29 fleet-default-and-install-gaps task (P-1 to P-3, P-6, P-7), listed under `## Notes`, which await the maintainer's confirmation.
+- **Status**: Accepted. The mechanism rests on provisional decisions of the 2026-09-29 fleet-default-and-install-gaps task (P-1 to P-3, P-6, P-7), listed under `## Notes`. Confirmed by the maintainer on 2026-12-03 through locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory.
 - **Date**: 2026-09-29
 - **Supersedes**: in part, [ADR-0041](./0041-parallel-slice-execution-file-scope-disjointness.md): its pilot status (the Status line) and the promotion criteria in its Notes, which the E4 rerun met. Its five conditions stand unchanged.
 - **Extends**: the waves-aware rule of ADR-0042 by one condition; that rule is not replaced.
@@ -115,6 +115,7 @@ rerun's first write failed it for lack of them.
   P-6 (how the orchestrator learns each worktree path), P-7 (the file and section of the fleet log
   lines). The maintainer confirms or replaces them on the draft pull request.
 - The 45 s fixed cost per wave is the maintainer's reading of the rerun, from the task brief.
+- Resolved on 2026-12-03 by locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory: P-1, P-2, P-3, P-6 and P-7 are confirmed as written. The task folder that held the provisional text no longer exists, so the resolution is recorded here, in the form ADR-0249 uses.
 
 ## References
 

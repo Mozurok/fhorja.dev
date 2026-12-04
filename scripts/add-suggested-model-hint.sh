@@ -3,8 +3,8 @@
 #
 # Per ADR-0025 addendum (2026-06-03) Model selection by tier:
 #   Express     -> claude-haiku-4-5
-#   Standard    -> claude-sonnet-5  (default for most commands)
-#   Disciplined -> claude-sonnet-5 (escalate to opus when critical)
+#   Standard    -> claude-sonnet-5-5  (default for most commands)
+#   Disciplined -> claude-sonnet-5-5 (escalate to opus when critical)
 #   Strict      -> claude-opus-5-5
 #
 # Per B.3 of Fhorja improvement plan 2026-06-03.
@@ -77,7 +77,7 @@ for cmd_file in "${COMMANDS_DIR}"/*.md; do
   elif in_array "$cmd_name" "${OPUS_COMMANDS[@]}"; then
     model="claude-opus-5-5"
   else
-    model="claude-sonnet-5"
+    model="claude-sonnet-5-5"
   fi
 
   # Idempotent: a command that already declares the hint is left alone.

@@ -10,7 +10,7 @@ metadata:
   tools: [Read, Write, Edit, Bash, Glob, Grep]
   x-wos-profiles: [full]
   provenance: first-party
-  suggested-model: claude-sonnet-5
+  suggested-model: claude-sonnet-5-5
   # Persona-specific fields (K.6/K.8). Optional at L1 launch; required by L3+:
   triggers:
     - <one-line description of a substrate signal that activates this persona>

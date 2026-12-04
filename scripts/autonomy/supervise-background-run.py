@@ -490,6 +490,30 @@ def control_probe():
                            'use an attended foreground session') from exc
 
 
+# Markers of a mode that removes the human approval gate, matched case-insensitively as
+# substrings. Spellings checked against the vendor docs on 2026-12-03:
+# Claude Code (code.claude.com/docs/en/permission-modes, /cli-reference): the acceptEdits,
+#   dontAsk and bypassPermissions modes, --dangerously-skip-permissions and its
+#   --allow-dangerously-skip-permissions variant.
+# Codex CLI (learn.chatgpt.com/docs/developer-commands?surface=cli): the
+#   --dangerously-bypass-approvals-and-sandbox flag (alias --yolo), the danger-full-access
+#   sandbox (--sandbox, -s, or sandbox_mode in config), and --approve-for-me (alias
+#   --not-so-yolo), which hands approval to an automatic reviewer.
+PERMISSIVE_MARKERS = ('acceptedits', 'dontask', 'bypasspermissions', 'skip-permissions',
+                      'yolo', 'dangerously-bypass-approvals-and-sandbox',
+                      'danger-full-access', 'approve-for-me')
+# Claude Code auto mode hands approval to a classifier, so it is refused too. `auto` is too
+# common a word for a substring, so it is matched only as the value of --permission-mode.
+PERMISSIVE_MODE_VALUE = re.compile(r'--permission-mode(?:=|\s+)auto(?:\s|$)')
+
+
+def permissive_invocation(command):
+    """True when the configured agent command names a permissive mode."""
+    low = command.lower()
+    return any(marker in low for marker in PERMISSIVE_MARKERS) or bool(
+        PERMISSIVE_MODE_VALUE.search(low))
+
+
 def launch(args):
     parser = argparse.ArgumentParser(prog='launch-background-run.sh')
     parser.add_argument('task', type=Path)
@@ -511,8 +535,7 @@ def launch(args):
         parser.error('--timeout-sec and --grace-sec are required for detachment')
     # Preserve whitespace-split configuration; never evaluate a shell command string.
     argv = command.split()
-    if any(word in command.lower() for word in
-           ('acceptedits', 'bypasspermissions', 'skip-permissions', 'yolo')):
+    if permissive_invocation(command):
         parser.error('configured invocation violates the autonomous permission skip list')
     if fcntl is None or os.name != 'posix' or not all(hasattr(os, key) for key in
                                    ('waitid', 'WNOWAIT', 'killpg', 'CLD_EXITED')):

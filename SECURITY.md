@@ -14,7 +14,7 @@ The maintainer takes seriously, however:
 ## Out of scope
 
 - Security of the user's product code that the workflow is applied to. The workflow does not validate or improve product security; that is the user's responsibility.
-- Security of the LLM provider (Cursor, Claude Code, Anthropic API, etc.). Report those to the respective vendor.
+- Security of the LLM provider (Cursor, now Grok Build; Claude Code; Anthropic API; etc.). Report those to the respective vendor.
 - Security of derivative SaaS or hosted versions of this workflow built by third parties. Security of those services is the operator's responsibility.
 
 ## Reporting a vulnerability
@@ -42,7 +42,7 @@ If you adopt this workflow:
 - **Never commit `projects/` to a public fork**. The default `.gitignore` excludes it; ensure your fork preserves this.
 - **Never paste real client names, absolute paths from your home directory, or sensitive payloads into command outputs that you save publicly**. The workflow is markdown-based and treats all content as text; it does not redact automatically.
 - **Review commands before running them in Agent mode**. The maintainer cannot vouch for safety of forks or modified versions.
-- **Keep your editor (Cursor, Claude Code) updated**. Command execution semantics depend on editor version.
+- **Keep your editor (Cursor or Grok Build, Claude Code) updated**. Command execution semantics depend on editor version.
 
 ## Task substrate handling
 

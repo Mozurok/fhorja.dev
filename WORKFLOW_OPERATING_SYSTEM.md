@@ -122,7 +122,7 @@ The workflow operates on a separate task-memory repository. Compact path index (
 
 - `commands/<name>.md`: command files (source of truth for which commands exist; carry Agent Skills frontmatter validated by `lint-commands.sh`).
 - `commands/_shared/<name>.md`: canonical shared blocks propagated by `sync-shared-blocks.sh` into commands that declare the marker.
-- `.claude/skills/<name>/SKILL.md`: **generated** Agent Skills artifacts produced by `scripts/build-agent-skills.sh` from each canonical `commands/<name>.md`. Drop-in for the 35+ tools that read `.claude/skills/` natively (Cursor, Claude Code, Copilot, Codex, Gemini CLI, etc.). Never edit by hand; lint fails on drift.
+- `.claude/skills/<name>/SKILL.md`: **generated** Agent Skills artifacts produced by `scripts/build-agent-skills.sh` from each canonical `commands/<name>.md`. Read in place by Claude Code, Cursor and Copilot; Codex, Gemini CLI and Kimi Code read the `~/.agents/skills` copy the installer writes. Never edit by hand; lint fails on drift.
 - `wos/<topic>.md`: lazy-loaded reference files (<!-- count:wos-topics -->55<!-- /count --> topics; e.g. `command-roles.md`, `cross-cutting-workflow-guardrails.md`, `global-output-contract.md`; see the Minimum read map for the full set). Loaded only when explicitly needed.
 - `templates/`: starting points for task artifacts (`TASK_STATE.template.md`, `PR_PACKAGE.md`, `OUTCOMES.schema.md`), plus design-system and hook scaffolds.
 - `scripts/`: automation (`lint-commands.sh`, `sync-shared-blocks.sh`, `sync-workflow-slash-commands.sh`, `build-agent-skills.sh`, `check-doc-sync.sh`, `check-natural-voice.sh`, `monitor-fleet-progress.sh`, `scan-substrate-orphans.py`, `measure-tokens.py`, `measure-task-cost.py`).
@@ -464,7 +464,7 @@ Every command output MUST be structured into these sections, in this order:
 
 ### Tool-call placement contract
 
-Applies to any assistant turn that emits tool calls (Bash, Read, Edit, Write, Grep, Glob, Task, etc.), structured-command and non-command alike:
+Applies to any assistant turn that emits tool calls (Bash, Read, Edit, Write, Grep, Glob, Agent, etc.), structured-command and non-command alike:
 
 - All tool calls in a single assistant message MUST be placed at the **end** of the message, after all user-facing prose.
 - Immediately before the batched tool calls, emit a one-line `Why: <intent>` header naming what the batch is doing and why (example: `Why: reading three commands to compare frontmatter shape before editing`).
@@ -532,10 +532,10 @@ Allowed values (exact tokens for the handoff line and for `TASK_STATE.md`):
 - `HIGH`: Correctness-critical ambiguity, security/safety, coordinated edits across many areas, long-horizon refactors, or fragile diagnosis where mistake cost is high.
 - `N/A`: The recommended next step has no meaningful capability tradeoff (for example pure communication or trivial meta-routing).
 
-Non-normative mapping to Cursor (user-controlled in the product UI; see [Cursor Models & Pricing](https://cursor.com/docs/models-and-pricing)):
-- `LOW`: Everyday work: default routing is usually enough; **Auto + Composer** pool is designed for this class of task.
-- `MEDIUM`: Prefer a **stronger** capability tier when a single pass must be unusually careful; often aligns with **API / Premium-style** routing or a manually pinned stronger model, still without naming SKUs here.
-- `HIGH`: Treat like `MEDIUM` but with stricter expectations; additionally consider **larger context / Max-style** modes only when the **evidence footprint** (many files, large traces) truly warrants the extra cost.
+Non-normative mapping to Cursor, renamed Grok Build on 2026-11-30 (set in its UI; per [Models & Pricing](https://docs.grok.com/build/agents-window/models-and-pricing), read 2026-12-03):
+- `LOW`: Auto in Cost mode, on the plan's weekly pool, is usually enough.
+- `MEDIUM`: a manually pinned stronger model, or Auto in Intelligence mode where the plan has it, when one pass must be unusually careful; no SKUs named here.
+- `HIGH`: like `MEDIUM`, stricter. Max Mode's larger context exists only on legacy request-based plans; use it only when the evidence footprint warrants the cost.
 
 Rules:
 - Do **not** output model names, version numbers, or provider product strings in command outputs; a dispatched sub-agent gets a role (`## Parallel workflow`), and a Handoff's `Reason:` names that role, never a model (ADR-0241).
@@ -552,7 +552,7 @@ For the full `LOW` / `MEDIUM` / `HIGH` calibration vignettes (typo fixes, API pl
 
 The `### Handoff` block adapts its verbosity based on session state.
 
-`Run now:` names what happens next, and an attended session continues into it in the same turn rather than waiting to be asked. Stop and hand back only for a reason you can name: an act whose audience is not bounded, a decision that changes what the product is, a cost or loop ceiling, or a check of the work the agent cannot honestly run on itself. Say which one in `Reason:`.
+`Run now:` names what happens next, and an attended session continues into it in the same turn rather than waiting to be asked. A turn that ends in text with no tool call is a progress report, not a conclusion: while `Run now:` names a step and no reason below applies, the session takes that step. Stop and hand back only for a reason you can name: an act whose audience is not bounded, a decision that changes what the product is, a cost or loop ceiling, or a check of the work the agent cannot honestly run on itself. Say which one in `Reason:`.
 
 Three things are never a reason to stop, and naming one in `Reason:` does not make it one (ADR-0241). A `Mode:` different from the current one is the next step's intent, not a harness mode the user has to switch to: the session continues in the harness mode it is in, and task memory is written `APPLIED` in every mode. A suggested model and a fresh session are not next steps either: an attended session runs the chain on its own model and dispatches sub-agents by role (`## Parallel workflow`), so no Handoff hands the chain back to the user to reopen on another model, and `Reason:` names a role, never a model. Offering the user a choice between continuing and anything else is itself a stop, so it names its reason in `Reason:` (in an attended chain on a task branch, reason 1 or 3) or it is not offered.
 
@@ -611,13 +611,13 @@ Format:
 
 ```text
 Delegate now: <comma-separated sub-agent invocations or pattern descriptions>
-Mode: Plan (parent) + Explore (workers); use Claude Code `Agent` tool, Cursor /worktree, or equivalent
+Mode: <Ask | Plan | Agent | Debug>
 Work complexity: matches parent slice
 Reason: <why fanout vs inline>
 Merge back: <where the parent integrates the summarized results>
 ```
 
-The parent emits the delegation; sub-agents run in isolated contexts. The parent waits, integrates the summarized results into its own output, then resumes the normal Mode A or Mode B handoff for the next step. Mode C is a within-turn directive, not a turn-ending handoff.
+The parent emits the delegation; sub-agents run in isolated contexts (Claude Code `Agent` tool, Cursor /worktree, or equivalent). The parent waits, integrates the summarized results into its own output, then resumes the normal Mode A or Mode B handoff for the next step. Mode C is a within-turn directive, not a turn-ending handoff.
 
 ### Mode selection rule
 
@@ -1102,7 +1102,7 @@ And when you finish a command, an attended session is already running the next o
 
 Parallel batch execution dispatches independent subagents in a single tool call to compress wall-clock time on fan-out work. See ADR-0038 (Workflow tool primitive) for the dispatch mechanism, ADR-0039 (batch sweet spot, superseded in part by ADR-0240) and ADR-0240 (items per worker) for the sizing rationale, and ADR-0040 (single-writer-per-folder exception) for the disjoint-folder write carve-out used by `task-init-fleet`. For parallel execution of approved product-code slices, see ADR-0041 (file-scope disjointness gate, the `implement-fleet` orchestrator) and ADR-0042 (how the routing graph reaches it: `approve-plan` and `implement-approved-slice` route to `implement-fleet` when a remaining wave has size 2 or more), and ADR-0243 (the fleet is that wave's default on a harness with per-agent worktree isolation, after the E4 rerun). For empirical evidence and patterns see `wos/workflow-patterns.md`.
 
-Tool support today: only Claude Code exposes the Workflow tool primitive. Other tools (Cursor, plain Claude.ai, Codex) degrade gracefully to sequential execution -- the orchestrator runs the same prompts back-to-back instead of in parallel. No correctness loss; only wall-clock loss.
+Tool support today: only Claude Code exposes the Workflow tool primitive this contract is written against. Cursor, Codex, Copilot and Gemini CLI run subagents of their own (`wos/sub-agent-orchestration.md`), but the fleet commands are not written or tested against them, so there, and in plain Claude.ai, the orchestrator runs the same prompts back-to-back instead of in parallel. No correctness loss; only wall-clock loss.
 
 ### When to use
 
@@ -1121,7 +1121,7 @@ Tool support today: only Claude Code exposes the Workflow tool primitive. Other 
 
 - A command names a dispatch role, `mechanical` or `judgment`, for every sub-agent it dispatches, and never a model or an effort. `wos/model-routing.md` → `## Dispatch roles` is the one table that maps each role to a model and an effort per harness; the dispatching session applies it at dispatch time.
 - Plans, the `approve-plan` review, review and verification verdicts, and cross-item synthesis are `judgment`. A judgment dispatch never takes a weaker row.
-- A harness with no per-agent model or effort lever inherits the session's and loses only the cost saving. Where a call takes a model and no effort, the dispatching command writes `effort: inherited from session` in its transcript.
+- A harness with no per-agent model or effort lever inherits the session's and loses only the cost saving. Where a call takes a model and no effort, the dispatching command writes the effort the worker actually ran at and its source in its transcript, for example `effort: medium (session default)`.
 - A command's own `suggested-model` frontmatter, the hint for the session that runs it, is not a dispatch. Handoff lines stay vendor-neutral.
 
 ### Review and verification fan out by default (ADR-0236)

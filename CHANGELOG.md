@@ -13,9 +13,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 The alpha caveat that stood here ("while the project is in alpha (0.x.y), MINOR may include breaking changes") is retired: 1.0.0 shipped 2026-07-10 and 1.1.0 on 2026-07-21, so the policy above applies as written.
 
-**On git tags.** Releases are tagged `vX.Y.Z` on the public repository: `v1.0.0`, `v1.1.0`, `v2.0.0` and `v2.1.0`. An older `v2.0.0-rc1` tag from 2026-05-25 belongs to a numbering the project abandoned before 1.0.0 and does not mark a release, so read the `## [x.y.z]` headings below, not `git describe`, in a checkout that still has it.
+**On git tags.** Releases are tagged `vX.Y.Z` on the public repository: `v1.0.0`, `v1.1.0`, `v2.0.0`, `v2.1.0` and `v2.2.0`. An older `v2.0.0-rc1` tag from 2026-05-25 belongs to a numbering the project abandoned before 1.0.0 and does not mark a release, so read the `## [x.y.z]` headings below, not `git describe`, in a checkout that still has it.
 
 ## [Unreleased]
+
+## [2.2.0] - 2026-12-03
+
+Everything shipped between 2.1.0 and 2026-12-03, tagged `v2.2.0`. It is a MINOR release under the
+versioning policy above: no change to the command output contract or the `TASK_STATE.md` schema. The
+thread running through it is currency: model routing, sub-agent effort, editor names and MCP pins are
+brought to what the vendors document on 2026-12-03, and the installer writes skills by default. One
+default changes for existing installs: command files for Claude Code, Codex and Cursor are now opt-in
+(see the 2026-12-03 section of `docs/MIGRATION.md` for the flag that turns each back on).
+
+### Currency refresh, opt-in command files, and the spine as the release gate (2026-12-03)
+
+- The installer writes skills and the workflow-docs payload by default. `~/.claude/commands`,
+  `~/.codex/prompts` and `~/.cursor/commands` are written only with `--claude-commands`,
+  `--codex-prompts` and `--cursor-commands`; `~/.cursor/commands` is not tested on the maintainer's
+  machine. A skills-only install still writes a payload root, and a neutral `~/.agents/workflow-docs`
+  root sits beside `~/.agents/skills` (ADR-0250).
+- `--clean-orphans` now checks ownership before deleting a command file: the frontmatter `name:` must
+  equal the file name and an `x-wos-profiles:` line must be present, checked when listing and again
+  before each deletion. Before this release it deleted any command file whose name Fhorja did not ship,
+  so a user's own command file could go; a test now plants two and proves both stay.
+- Model routing names the December 2026 lineup (Fable 5.2, Haiku 5.5, Claude Code's medium default
+  effort, aliases per provider), and a sub-agent dispatch passes `model` and `effort` per call, with
+  `CLAUDE_CODE_SUBAGENT_EFFORT` on older Claude Code versions. Transcripts record the effort a worker
+  actually ran at.
+- The agent directive stays always-on and now states its scope (any file change, a typo fix included;
+  a question or a read-only review is not a task) and its reason (ADR-0251). The opt-in text names
+  Codex `policy.allow_implicit_invocation: false`, and `CLAUDE.md` imports `AGENTS.md`.
+- Cursor is now Grok Build (renamed 2026-11-30). A dated note records it; the `.cursor` paths and the
+  `--cursor-*` flags are unchanged, and the editor-mode mappings were rescanned.
+- The autonomy supervisor also refuses Claude Code's `auto` and `dontAsk` permission modes and Codex's
+  `--dangerously-bypass-approvals-and-sandbox`, `danger-full-access` and `--approve-for-me`. Hook
+  timeouts in `.claude/settings.json` are seconds (10 and 30), not the 10000 and 30000 that meant hours.
+- The private-name guard also catches the hyphen form, with a mutation that proves it fires. Every
+  recommended MCP example pins a version, `mcp-server-vet` flags `@latest`, and the CI workflow moves
+  to Node 24 actions with permissions, concurrency and timeouts.
+- The 10 spine scenarios are the release gate (ADR-0252): a rerun on a clean tree with `--record`, a
+  named grader and Opus 5.5, where no scenario that passed in the baseline may fail; one that does is
+  run four more times on each tree and the maintainer decides from the two counts. The baseline on
+  the previous main passed 7 of 10 (137, 144 and 145 fail). The rerun on this release passed 6: 08
+  missed one format criterion, and its repeats passed 4 of 5 on the baseline tree and 2 of 5 here,
+  with misses on both trees in criteria this release did not touch. See ADR-0252 `## Notes`.
+- Provisional decisions in ADR-0234, 0235 and 0242 to 0248 are confirmed, and 0242 P-3 and 0245 P-14
+  are recorded as replaced, in the ADR-0249 form. No Decision text changed.
+- Not verified on this machine: the `/doctor` and `/context` skill-listing measurement, `/doctor`
+  prompt-audit, and duplicate names in the Grok Build menu.
 
 ### Trim all 98 command descriptions, lower the Advertise ceiling (2026-10-09)
 
@@ -1930,12 +1976,12 @@ First public release: Fhorja goes open source under AGPL-3.0, published with a f
 
 ### Notes
 - `## [0.1.0]` was cut on 2026-04-30; the "Initial public release under AGPL-3.0" entries below it remain as the pre-launch baseline.
-- ADR-0037 is an intentional numbering gap (reserved); the ADR sequence skips from 0036 to 0038. Total ADR count is <!-- count:adrs -->248<!-- /count --> (0001-0209, with 0037 as the reserved gap).
-- ADR-0037 is an intentional numbering gap (reserved); the ADR sequence skips from 0036 to 0038. Total ADR count is <!-- count:adrs -->248<!-- /count --> (0001-0209, with 0037 as the reserved gap).
-- ADR-0037 is an intentional numbering gap (reserved); the ADR sequence skips from 0036 to 0038. Total ADR count is <!-- count:adrs -->248<!-- /count --> (0001-0209, with 0037 as the reserved gap).
-- ADR-0037 is an intentional numbering gap (reserved); the ADR sequence skips from 0036 to 0038. Total ADR count is <!-- count:adrs -->248<!-- /count --> (0001-0209, with 0037 as the reserved gap).
-- ADR-0037 is an intentional numbering gap (reserved); the ADR sequence skips from 0036 to 0038. Total ADR count is <!-- count:adrs -->248<!-- /count --> (0001-0209, with 0037 as the reserved gap).
-- ADR-0037 is an intentional numbering gap (reserved); the ADR sequence skips from 0036 to 0038. Total ADR count is <!-- count:adrs -->248<!-- /count --> (0001-0209, with 0037 as the reserved gap).
+- ADR-0037 is an intentional numbering gap (reserved); the ADR sequence skips from 0036 to 0038. Total ADR count is <!-- count:adrs -->251<!-- /count --> (0001-0209, with 0037 as the reserved gap).
+- ADR-0037 is an intentional numbering gap (reserved); the ADR sequence skips from 0036 to 0038. Total ADR count is <!-- count:adrs -->251<!-- /count --> (0001-0209, with 0037 as the reserved gap).
+- ADR-0037 is an intentional numbering gap (reserved); the ADR sequence skips from 0036 to 0038. Total ADR count is <!-- count:adrs -->251<!-- /count --> (0001-0209, with 0037 as the reserved gap).
+- ADR-0037 is an intentional numbering gap (reserved); the ADR sequence skips from 0036 to 0038. Total ADR count is <!-- count:adrs -->251<!-- /count --> (0001-0209, with 0037 as the reserved gap).
+- ADR-0037 is an intentional numbering gap (reserved); the ADR sequence skips from 0036 to 0038. Total ADR count is <!-- count:adrs -->251<!-- /count --> (0001-0209, with 0037 as the reserved gap).
+- ADR-0037 is an intentional numbering gap (reserved); the ADR sequence skips from 0036 to 0038. Total ADR count is <!-- count:adrs -->251<!-- /count --> (0001-0209, with 0037 as the reserved gap).
 
 ---
 

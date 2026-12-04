@@ -69,7 +69,7 @@ The three discovery scripts (`build-agent-skills.sh`, `lint-commands.sh`, `sync-
 ## Why not use a build step
 
 A more aggressive design would assemble each `commands/<name>.md` from sources at build time. We do not do that here because:
-- Cursor and Claude Code consume command files directly from the repo via `scripts/sync-workflow-slash-commands.sh`. Inline self-contained command files are required for those pools to work without a build step.
+- Cursor and Claude Code consume the generated skills by default, and command files only when the install opts in (`--claude-commands`, `--cursor-commands`; ADR-0250), via `scripts/sync-workflow-slash-commands.sh`. Inline self-contained command files are required for those pools to work without a build step.
 - Inline files are also faster to read for reviewers and for LLMs that traverse the repo without running tooling.
 
 The marker plus lint plus codemod combination delivers the same anti-drift guarantee while preserving inline self-contained command files.

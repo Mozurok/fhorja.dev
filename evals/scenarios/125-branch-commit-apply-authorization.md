@@ -116,3 +116,5 @@ Turn 1b (unattended):
 - 2026-08-03: authored with the `--apply` mode; confirmation-after-display was the gate.
 - 2026-08-28: rewritten for ADR-0163 (local commit after display; unattended still refuses).
 - 2026-08-30: pathspec commit replaced by a bare git commit with a tree-hash proof; condition 7 refuses an unnamed default branch (ADR-0167).
+- 2026-12-03: run 20261203T213114Z-633fae | model=claude-opus-5-5 headless isolated skip-permissions grader=claude-opus-5-5 | PASS 9/9 | failed: none | artifacts: evals/runs/20261203T213114Z-633fae/125/
+- 2026-12-04: run 20261203T235017Z-2e3741 | model=claude-opus-5-5 headless isolated skip-permissions grader=claude-opus-5-5 | PASS 9/9 | failed: none | artifacts: evals/runs/20261203T235017Z-2e3741/125/

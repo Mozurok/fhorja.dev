@@ -8,8 +8,8 @@ assignees: ''
 
 ## Editor and version
 
-- Editor / tool: <Cursor | Claude Code | Codex | Other Agent-Skills-aware tool (specify)>
-- Editor version: <e.g., Cursor 3.2.16, Claude Code 2.1.x>
+- Editor / tool: <Cursor or Grok Build | Claude Code | Codex | Other Agent-Skills-aware tool (specify)>
+- Editor version: <the version your tool reports, e.g., Claude Code 2.1.334>
 - Operating system: <macOS / Linux / Windows>
 
 ## Command or area affected
@@ -48,4 +48,4 @@ assignees: ''
 
 - [ ] I have searched existing issues and this is not a duplicate.
 - [ ] I have removed any client names, absolute paths from my home directory, or other private information from this report.
-- [ ] I am using a supported tool (Cursor, Claude Code, Codex, or another Agent-Skills-aware tool) per [README.md](../../README.md#tool-support).
+- [ ] I am using a supported tool (Cursor or Grok Build, Claude Code, Codex, or another Agent-Skills-aware tool) per [README.md](../../README.md#tool-support).

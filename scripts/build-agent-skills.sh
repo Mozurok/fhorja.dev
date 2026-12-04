@@ -177,7 +177,7 @@ render_skill() {
 shopt -s nullglob
 # K.3 (2026-06-04): dual layout. Flat commands at `commands/<name>.md` AND
 # folder-shaped at `commands/<name>/SKILL.md`. Folder-shaped is reserved for
-# K.8 personas; existing 57 commands stay flat (no migration). The `_shared/`
+# K.8 personas; the flat commands stay flat (no migration). The `_shared/`
 # directory holds canonical block bodies, not commands; exclude its files.
 COMMAND_FILES=()
 for f in "${COMMANDS_DIR}"/*.md; do

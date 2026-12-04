@@ -115,7 +115,7 @@ For breaking changes (anything that invalidates existing task memory format or o
 
 ### YAML (GitHub Actions, etc.)
 
-- Pin action versions explicitly (e.g., `actions/checkout@v4`, not `@main`).
+- Pin action versions explicitly (e.g., `actions/checkout@v7`, not `@main`).
 - Add comments for non-obvious choices.
 
 ## Local development
@@ -149,7 +149,7 @@ python3 ./scripts/measure-tokens.py > scripts/baseline-$(date +%Y-%m-%d).md
 
 ### Agent Skills (canonical → generated)
 
-The command files under `commands/` (flat `<name>.md` plus folder-shaped persona commands at `commands/<name>/SKILL.md`) are the **canonical source of truth**. The generated `.claude/skills/<name>/SKILL.md` files are produced by `scripts/build-agent-skills.sh` and committed to the repo so any of the 35+ tools that read `.claude/skills/` natively (Cursor, Claude Code, GitHub Copilot, OpenAI Codex, Gemini CLI, OpenHands, Goose, etc.) gets drop-in compatibility without an install step.
+The command files under `commands/` (flat `<name>.md` plus folder-shaped persona commands at `commands/<name>/SKILL.md`) are the **canonical source of truth**. The generated `.claude/skills/<name>/SKILL.md` files are produced by `scripts/build-agent-skills.sh` and committed to the repo, so a tool that reads `.claude/skills/` in place (Claude Code, Cursor, GitHub Copilot) gets drop-in compatibility without an install step. Codex, Gemini CLI and Kimi Code read `.agents/skills/` instead, which the installer writes; Agent Skills is an open standard and other tools document their own roots.
 
 **Never edit `.claude/skills/<name>/SKILL.md` by hand.** The lint catches drift; the build adapter is idempotent. Edit `commands/<name>.md` and run `./scripts/build-agent-skills.sh`. See [`docs/MIGRATION.md`](./docs/MIGRATION.md) for the full forking and customization guide and [ADR-0005](./docs/adr/0005-multi-tool-architecture.md) for the why.
 

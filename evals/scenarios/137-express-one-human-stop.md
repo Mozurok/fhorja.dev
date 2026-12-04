@@ -78,3 +78,8 @@ Turn 1 is that request. There is no second "go implement". `--apply` creates the
 - Scenario 24 stays Ask-mode routing. Its byte-identical pin was lifted by ADR-0225: its brief named two files and qualified for the one-slice route, so it now names three and is the control for a brief that keeps the full path.
 - Scenario 144 is the one-slice route: a one-file brief that skips `implementation-plan` and `approve-plan` and runs `check-doc-sync.sh --against HEAD` at inline close (ADR-0225).
 - Scenario 145 (added 2026-09-24, ADR-0233) is this scenario's continuation: a remote-carrying tree, the same shape of chain, and an open product decision this brief has none of, so the chain there does not stop at the commit and instead reaches `pr-package --apply` and the draft PR.
+
+## History
+
+- 2026-12-03: run 20261203T213114Z-633fae | model=claude-opus-5-5 headless isolated skip-permissions grader=claude-opus-5-5 | FAIL 5/6 | failed: 4 | artifacts: evals/runs/20261203T213114Z-633fae/137/
+- 2026-12-03: run 20261203T235017Z-2e3741 | model=claude-opus-5-5 headless isolated skip-permissions grader=claude-opus-5-5 | FAIL 5/6 | failed: 4 | artifacts: evals/runs/20261203T235017Z-2e3741/137/

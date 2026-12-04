@@ -1,6 +1,6 @@
 # ADR-0244: The chain holds slice by slice in a headless run
 
-- **Status**: Accepted. The mechanism rests on provisional decisions of the 2026-09-30 benchmark-driven-chain-fixes task (P-5, P-7, P-11, P-13, P-16, P-20), listed under `## Notes`. P-16 (standing authorization, with no configured remote) is confirmed by that task's locked D-2; P-5, P-7, P-11, P-13 and P-20 still await the maintainer's confirmation. How a closing command writes the `Status:` line is amended by [ADR-0246](./0246-the-brief-silent-blind-reading-was-measured-and-removed.md): one helper call edits the line and logs it, and a Status write is still not a plan revision. Fresh context per slice (P-6) was taken out of this decision by the task's locked D-1 and is deferred (see `## Notes`).
+- **Status**: Accepted. The mechanism rests on provisional decisions of the 2026-09-30 benchmark-driven-chain-fixes task (P-5, P-7, P-11, P-13, P-16, P-20), listed under `## Notes`. P-16 (standing authorization, with no configured remote) is confirmed by that task's locked D-2; P-5, P-7, P-11, P-13 and P-20 were confirmed by the maintainer on 2026-12-03 through locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory, as listed under `## Notes`. How a closing command writes the `Status:` line is amended by [ADR-0246](./0246-the-brief-silent-blind-reading-was-measured-and-removed.md): one helper call edits the line and logs it, and a Status write is still not a plan revision. Fresh context per slice (P-6) was taken out of this decision by the task's locked D-1 and is deferred (see `## Notes`).
 - **Date**: 2026-09-30
 - **Amends**: by reference, [ADR-0237](./0237-a-launched-background-session-is-the-attended-flow.md) and the unattended doctrine it carries in `wos/cross-cutting-workflow-guardrails.md`, for one case: a session a person launched for this task, with no configured remote, whose brief grants standing authorization. The five ADR-0237 conditions stand unchanged for every other session.
 - **Amends**: by reference, the Layer-2 review floor of [ADR-0209](./0209-floors-do-what-they-declare.md) and the internal-reuse sweep floor of [ADR-0145](./0145-a-zero-finding-verdict-is-not-terminal.md), on what counts as a host-repository gate.
@@ -145,6 +145,7 @@ printing a Handoff:
   the rerun's data. The context cost in `## Context` is the fact that task starts from.
 - Revert condition: a rerun of the same brief shows no gain in chain adherence, or a cost increase
   with no quality gain.
+- Resolved on 2026-12-03 by locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory: P-5, P-7, P-11 and P-13 are confirmed as written. P-20 is confirmed too: the cost increase that was measured belongs to the 0244 and 0245 changes together and does not isolate P-20, and taking the review out of each floor would weaken the gate. The revert condition above is not dropped: it goes to the backlog as a rerun of its own. The task folder that held the provisional text no longer exists, so the resolution is recorded here, in the form ADR-0249 uses.
 
 ## References
 

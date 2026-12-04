@@ -175,11 +175,13 @@ Project memory (`PROJECT_CHARTER.md`, `REFERENCES.md`) is less prone to bloat bu
 
 ### `tools`: bounded by Agent Skills progressive disclosure
 
-The <!-- count:commands -->98<!-- /count --> commands are surfaced as Agent Skills with `description:` fields used for relevance routing. The Agent Skills spec's progressive disclosure pattern means a tool's full body is only loaded when the description matches the active task. Tools the model does not need are out of the budget.
+The <!-- count:commands -->98<!-- /count --> commands are surfaced as Agent Skills with `description:` fields used for relevance routing. The Agent Skills spec's progressive disclosure pattern means a tool's full body is only loaded when the description matches the active task, so a body the model does not need stays out of context. The descriptions do not: the harness lists every installed skill's name and description on every turn, used or not. In Claude Code (skills docs, read 2026-12-03) that listing has a budget of 1% of the model's context window; when it overflows, the descriptions of the least-invoked skills are dropped first, and `/doctor` and the Skills row of `/context` report its real cost. Fhorja's own listing has not been measured against that budget in a live session yet, so no figure is stated here. The figures in `scripts/measure-tokens.py` are estimates from a non-Claude tokenizer, not the count Claude Code applies.
 
 ### `history`: aggressively shrunk by the tool, in more than one way
 
 Claude Code's `/compact` and equivalent compaction in Cursor / Codex / Copilot summarize earlier turns when the context window approaches its limit; a harness that additionally supports clearing can also empty individual stale tool results without a full compaction pass. The Fhorja contract assumes either can happen at any time and persists routing-critical state in `memory` (TASK_STATE.md `## Resume notes`) rather than `history`. See `### 5. history` above for the re-fetch rule and the `consumed: [history]` interaction.
+
+Claude Code made two changes that bring that assumption into play sooner (changelog, read 2026-12-03). Since 2.1.333 (2026-11-30) uploaded files, downloads and saved tool results are no longer re-attached after a compaction, so a tool result read before one is gone after it and must be read again. Since 2.1.334 (2026-12-01) auto-compact on most current 1M-context models fires near 400K tokens rather than near the full window. A long chain therefore crosses a compaction boundary earlier than the window size suggests, and the session bootstrap reuse exception (VISIBLE) holds only until the first compaction.
 
 ### `task`: bounded by user input
 

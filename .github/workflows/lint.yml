@@ -9,13 +9,23 @@ on:
       - main
   workflow_dispatch:
 
+# Read-only token: no job here writes to the repository.
+permissions:
+  contents: read
+
+# A newer push to the same ref cancels the run still going for the older one.
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint-commands:
     name: Lint command files
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Make scripts executable
         run: chmod +x ./scripts/lint-commands.sh ./scripts/build-agent-skills.sh
@@ -26,12 +36,13 @@ jobs:
   validate-skills-spec:
     name: Validate skills against open Agent Skills spec
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
@@ -71,12 +82,13 @@ jobs:
   structural-evals:
     name: Structural evals (automatable scenario subset)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
@@ -90,12 +102,13 @@ jobs:
   script-tests:
     name: Script tests (substrate audit chain)
     runs-on: ubuntu-latest
+    timeout-minutes: 30  # the shell suites alone took about 9 minutes locally on 2026-12-03
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
@@ -201,9 +214,10 @@ jobs:
   lint-shellcheck:
     name: Shellcheck on bash scripts
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Run shellcheck
         # Pinned per CONTRIBUTING's action-pinning rule (no mutable refs).
@@ -217,9 +231,10 @@ jobs:
   check-doc-sync:
     name: Doc-sync and WOS reference integrity
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Make script executable
         run: chmod +x ./scripts/check-doc-sync.sh

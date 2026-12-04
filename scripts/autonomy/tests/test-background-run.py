@@ -343,6 +343,32 @@ def interrupted_spawn(*args, **kwargs):
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.ready.exists())
 
+    def test_c5_current_permissive_markers_refused(self):
+        # Spellings from the vendor docs read 2026-12-03: Claude Code permission modes and
+        # CLI reference, Codex CLI reference. Each one removes the human approval gate.
+        markers = [
+            ' --permission-mode auto', ' --permission-mode=auto',
+            ' --permission-mode dontAsk', ' --permission-mode=dontAsk',
+            ' --permission-mode bypassPermissions', ' --dangerously-skip-permissions',
+            ' --allow-dangerously-skip-permissions',
+            ' --dangerously-bypass-approvals-and-sandbox', ' --yolo',
+            ' --sandbox danger-full-access', ' -s danger-full-access',
+            ' -c sandbox_mode="danger-full-access"', ' --approve-for-me',
+        ]
+        for marker in markers:
+            with self.subTest(marker=marker):
+                result = self.launch(env=dict(self.env, WOS_AGENT_CMD=self.env['WOS_AGENT_CMD'] +
+                                              marker))
+                self.assertEqual(result.returncode, 2, marker + ': ' + result.stdout +
+                                 result.stderr)
+                self.assertIn('permission skip list', result.stderr)
+                self.assertFalse(self.ready.exists())
+        # A plain command still launches, including near misses on the same words.
+        self.env['WOS_AGENT_CMD'] += (' --permission-mode default --sandbox workspace-write'
+                                      ' --fixture-flag autonomy-autosave')
+        self.start(mode='success')
+        self.wait_closed()
+
     def test_r3_standalone_feed_and_additive_fields(self):
         self.assertEqual(self.feed('start', 'standalone', 'task', 'step').returncode, 0)
         path = self.root / '.wos' / 'runs' / 'standalone.json'

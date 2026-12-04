@@ -2,11 +2,12 @@
 
 Rules for any coding agent working inside this repository. Tool-agnostic on purpose: Claude Code, Codex, Cursor, and anything else read this same file.
 
-**Start engineering work by running `task-init`.** Any change to this repository is a task: a
-one-line docs edit is a task, a typo fix is a task. Do not edit a file before the task folder
-exists. A short pipeline is what small work gets, so its size is a reason to take that pipeline,
-never a reason to skip the workflow. Then follow the `Run now:` line of each command's
-Handoff without waiting to be asked.
+**Start engineering work by running `task-init`.** Scope: any change to a file in this repository,
+however small, so a typo fix is a task. Do not edit a file before the task folder
+exists. A turn that changes no file, such as a question or a read-only review, is not a task.
+Reason: the task folder keeps the plan, the decisions and the evidence, and small work gets a short
+pipeline rather than none; without this rule an agent makes a small change and opens no task
+(ADR-0189). Then follow the `Run now:` line of each command's Handoff without waiting to be asked.
 
 When a task is already active, read its `TASK_STATE.md` first and continue from
 `## Recommended next step` rather than starting a new one.
@@ -36,7 +37,7 @@ A release overwrites the public tree (ADR-0188), so a pull request merged there 
 ## 3. Installing the catalog
 
 - `./scripts/bootstrap-user-setup.sh` prepares a machine for the first time.
-- `./scripts/sync-workflow-slash-commands.sh` installs or refreshes the commands and skills for Claude Code, Cursor, and Codex. `--dry-run` prints what it would write and changes nothing.
+- `./scripts/sync-workflow-slash-commands.sh` installs or refreshes the skills and the workflow-docs payload for Claude Code, Cursor, and Codex. Command files are opt-in: `--claude-commands`, `--codex-prompts` and `--cursor-commands` (ADR-0250). `--dry-run` prints what it would write and changes nothing.
 - Profiles: `--profile=minimal` installs the <!-- count:commands-minimal -->24<!-- /count --> spine commands,
   `--profile=core` installs <!-- count:commands-core -->52<!-- /count -->,
   and `--profile=full` installs every command. Omitting `--profile` installs the minimal command set

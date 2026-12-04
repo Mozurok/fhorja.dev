@@ -1797,13 +1797,13 @@ for file in "${COMMAND_FILES[@]}" "${REPO_ROOT}"/commands/_shared/*.md; do
   # what a command may declare. Both carry the same claim about the platform.
   while IFS= read -r mf; do
     if [[ "$mf" =~ ^[[:space:]]*max_fanout:[[:space:]]*([0-9]+) ]] && (( BASH_REMATCH[1] > 20 )); then
-      ORCH_FAILURES+=("${oc_name}: max_fanout ${BASH_REMATCH[1]} exceeds the platform's 20-concurrent limit, which fails closed and instructs no retry")
+      ORCH_FAILURES+=("${oc_name}: max_fanout ${BASH_REMATCH[1]} exceeds the project's 20-concurrent ceiling (the platform default is at least 20 and configurable), which fails closed and instructs no retry")
     fi
   done < <(grep -E '^[[:space:]]*max_fanout:[[:space:]]*[0-9]+' "$file" || true)
 
   while IFS= read -r cl; do
     if [[ "$cl" =~ ceiling[[:space:]]+([0-9]+) ]] && (( BASH_REMATCH[1] > 20 )); then
-      ORCH_FAILURES+=("${oc_name}: states a max_fanout ceiling of ${BASH_REMATCH[1]}, above the platform's 20-concurrent limit")
+      ORCH_FAILURES+=("${oc_name}: states a max_fanout ceiling of ${BASH_REMATCH[1]}, above the project's 20-concurrent ceiling")
     fi
   done < <(grep -iE 'max_fanout.*ceiling[[:space:]]+[0-9]+' "$file" || true)
 
@@ -1820,7 +1820,7 @@ for file in "${REPO_ROOT}"/wos/*.md; do
   wc_name="$(basename "${file%.md}")"
   while IFS= read -r cl; do
     if [[ "$cl" =~ ceiling[[:space:]]+([0-9]+) ]] && (( BASH_REMATCH[1] > 20 )); then
-      ORCH_FAILURES+=("wos/${wc_name}: states a max_fanout ceiling of ${BASH_REMATCH[1]}, above the platform's 20-concurrent limit")
+      ORCH_FAILURES+=("wos/${wc_name}: states a max_fanout ceiling of ${BASH_REMATCH[1]}, above the project's 20-concurrent ceiling")
     fi
   done < <(grep -iE 'max_fanout.*ceiling[[:space:]]+[0-9]+' "$file" || true)
 done

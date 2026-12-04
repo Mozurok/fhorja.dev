@@ -1,12 +1,9 @@
 {
-  "_comment": "Trigger.dev MCP server. Copy into your repo .mcp.json under mcpServers, set the env, then approve the pending server in Claude Code. For background-job orchestration when a task ships scheduled or async work. Drop this stub if your stack does not use Trigger.dev.",
+  "_comment": "Trigger.dev MCP server. Copy into your repo .mcp.json under mcpServers, then approve the pending server in Claude Code; the first tool that needs your account opens the Trigger.dev CLI login in the browser. For background-job orchestration when a task ships scheduled or async work. Drop this stub if your stack does not use Trigger.dev. The server is the mcp subcommand of the trigger.dev CLI, version pinned as published on npm on 2026-12-03; --readonly hides the tools that write to your account, so drop it only if a task needs them.",
   "mcpServers": {
     "trigger": {
       "command": "npx",
-      "args": ["-y", "@trigger.dev/mcp@latest"],
-      "env": {
-        "TRIGGER_ACCESS_TOKEN": "${TRIGGER_ACCESS_TOKEN}"
-      }
+      "args": ["-y", "trigger.dev@4.9.1", "mcp", "--readonly"]
     }
   }
 }

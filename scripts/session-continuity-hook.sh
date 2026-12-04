@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# session-continuity-hook.sh - Claude Code SessionStart/SessionStop hook for Fhorja task memory.
+# session-continuity-hook.sh - Claude Code SessionStart/Stop hook for Fhorja task memory.
 #
 # Keeps an active Fhorja task resumable across sessions without relying on the user
 # remembering to run sync-task-state:
@@ -11,7 +11,10 @@
 #             nudge the user to run sync-task-state.
 #
 # Mode resolution: first CLI arg ("start" | "stop"), else hook_event_name from the
-# Claude Code hook JSON on stdin (SessionStart -> start, SessionStop|Stop -> stop).
+# Claude Code hook JSON on stdin (SessionStart -> start, Stop|SessionEnd -> stop).
+# Claude Code has no SessionStop event: Stop fires after every turn, which is the
+# wiring this repository uses (a marker written each turn survives a killed session),
+# and SessionEnd fires once when the session terminates, if a repository wires it too.
 #
 # Task root: $WOS_TASKS_ROOT, else $CLAUDE_PROJECT_DIR/projects, else ./projects.
 # The active task is the most-recently-modified projects/*/active/*/TASK_STATE.md.
@@ -50,7 +53,7 @@ mode="${1:-}"
 if [[ -z "$mode" ]]; then
   case "$(json_field hook_event_name)" in
     SessionStart) mode="start" ;;
-    SessionStop|Stop) mode="stop" ;;
+    Stop|SessionEnd) mode="stop" ;;
     *) mode="" ;;
   esac
 fi
@@ -154,7 +157,7 @@ if [[ "$mode" == "stop" ]]; then
   jq -nc \
     --arg ts "$now_iso" --arg sid "$session_id" \
     --arg task "$(basename "$task_dir")" \
-    '{last_session_end:$ts, last_session_id:(if $sid=="" then null else $sid end), task:$task, note:"written by session-continuity-hook on SessionStop; advisory marker, not authoritative state"}' \
+    '{last_session_end:$ts, last_session_id:(if $sid=="" then null else $sid end), task:$task, note:"written by session-continuity-hook on Stop or SessionEnd; advisory marker, not authoritative state"}' \
     > "$tmp"
   # No-op-if-unchanged on the non-timestamp payload: only rewrite when the task
   # or session id changed, or the sidecar is absent. This keeps churn down while

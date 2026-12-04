@@ -1,6 +1,6 @@
 # ADR-0234: task-close harvests learnings when the task left a signal
 
-- **Status**: Accepted. The trigger rule is provisional P-2 of its task, listed in the draft PR for the maintainer to confirm.
+- **Status**: Accepted. The trigger rule rested on provisional P-2 of its task. Confirmed by the maintainer on 2026-12-03 through locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory, as listed under `## Notes`.
 - **Date**: 2026-09-24
 - **Tags**: learnings, task-close, harvest-session-learnings, rank-learnings, closure, adr-0017, adr-0064, adr-0071
 
@@ -41,3 +41,7 @@
 
 - Leave the entry to the agent's judgment at close.
 - Rejected: five closes on one day wrote nothing while nine lessons existed, so judgment at close did not produce the entries.
+
+## Notes
+
+- Resolved on 2026-12-03 by locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory: P-2 (the trigger rule: the learnings pass runs only when the task recorded a signal) is confirmed. The maintainer's reason: on 2026-09-24 the nine learnings sat in the three tasks with a signal, and the closures without a signal yielded none. The task folder that held the provisional text no longer exists, so the resolution is recorded here, in the form ADR-0249 uses.

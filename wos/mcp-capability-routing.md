@@ -11,7 +11,7 @@ the user names an item. The other three consumers carry the same text inline.
 
 **MCP capability routing (gated, opt-in; D-1..D-4 of the 2026-07-03 mcp-integrations task).** This command MAY use a connected MCP server for the specific ingest or egress path its Operating rules name. The rules below are the shared contract; the command adds only its surface-specific lines.
 
-1. Trust gate (no bypass). The target server MUST be declared in the consuming repo's project-scoped `.mcp.json`, human-approved (ADR-0046), and inspected via `mcp-server-vet` (ADR-0070) BEFORE any use. A server missing any of the three is not connected for the purposes of this rule; the command says which of the three is missing, names `mcp-server-vet` as the unblock, and proceeds on its manual path.
+1. Trust gate (no bypass). The target server MUST be declared in the consuming repo's project-scoped `.mcp.json`, human-approved (ADR-0046), and inspected via `mcp-server-vet` (ADR-0070) BEFORE any use. A server missing any of the three is not connected for the purposes of this rule; the command says which of the three is missing, names `mcp-server-vet` as the unblock, and proceeds on its manual path. Re-vet an adopted server after each MCP specification release, published on the last Tuesday of March and September (MCP blog, 2026-11-11).
 
 2. Capability routing only. Normative text, prompts, and examples route by capability ("an issue-tracker MCP", "a code-review MCP", "a messaging MCP", "a knowledge-base MCP"), never by vendor or server product name. The only place a concrete name appears is the user's own local configuration, echoed back verbatim when naming a destination or source.
 

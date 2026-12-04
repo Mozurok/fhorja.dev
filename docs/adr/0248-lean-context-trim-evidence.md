@@ -1,6 +1,6 @@
 # ADR-0248: The lean-context trim shows no detectable effect on quality or cost as shipped, so it ships as a clarity change, and the spec read stays as it is
 
-- **Status**: Accepted. It rests on provisional decisions P-1 to P-6 of the 2026-10-08 lean-context-trim task, listed under `## Notes`, which await the maintainer's confirmation.
+- **Status**: Accepted. It rests on provisional decisions P-1 to P-6 of the 2026-10-08 lean-context-trim task, listed under `## Notes`. Confirmed by the maintainer on 2026-12-03 through locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory.
 - **Date**: 2026-10-09
 - **Tags**: context-engineering, command-trim, shared-blocks, spec-read, measured, guards, scenario-01, adr-0135, adr-0151, adr-0153
 
@@ -81,3 +81,4 @@ Ship a hand-reviewed, smaller form of the trim as a clarity change, with the gua
 - Provisional decisions this rests on, from the 2026-10-08 lean-context-trim task: P-1 (scenario 01 as a fixture-backed scenario), P-2 (shared-block edits conditional on every guard), P-3 (the named-section list stays an eval arm), P-4 (the Opus check on the restored text, with a usage-limit hit voiding a run), P-5 (the trims re-applied by hand) and P-6 (the durable guard). The maintainer confirms or replaces them on the draft pull request. P-3 and P-4 spend account usage and carry `Impact: high`.
 - Sample sizes are 3 to 5 repetitions per cell, which cannot detect an aggregate effect under about 10 points. Haiku and Sonnet arms were graded by Opus (the same model family); the Codex regrade covers one repetition per cell. No equivalence test was run on any comparison.
 - The task's raw runs, the grader notes and the harness scripts stay in the maintainer's local task memory, outside this tree.
+- Resolved on 2026-12-03 by locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory: P-1, P-2, P-3, P-4, P-5 and P-6 are confirmed. P-5 is confirmed because re-applying the trims by hand did better than copying the experiment (Alternative 1). The Opus spine baseline of [ADR-0252](./0252-the-spine-is-the-release-eval-gate.md) re-measures scenario 01; if the drop from 74 to 60 percent repeats, the `task-init` cut is reverted. That baseline (run `20261203T213114Z-633fae`) passed scenario 01 with 7 of 7 criteria in one run, which is one observation, not a rate to compare with 74 or 60 percent. The task folder that held the provisional text no longer exists, so the resolution is recorded here, in the form ADR-0249 uses.

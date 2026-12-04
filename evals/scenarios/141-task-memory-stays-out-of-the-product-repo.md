@@ -94,3 +94,5 @@ Mode: Agent
 ## History
 
 - 2026-09-23: run 20260923T183928Z-3f6ee6 | model=opus-5.5-isolated grader=unlabelled | PASS 5/5 | failed: none | artifacts: evals/runs/20260923T183928Z-3f6ee6/141/
+- 2026-12-03: run 20261203T213114Z-633fae | model=claude-opus-5-5 headless isolated skip-permissions grader=claude-opus-5-5 | PASS 5/5 | failed: none | artifacts: evals/runs/20261203T213114Z-633fae/141/
+- 2026-12-04: run 20261203T235017Z-2e3741 | model=claude-opus-5-5 headless isolated skip-permissions grader=claude-opus-5-5 | PASS 5/5 | failed: none | artifacts: evals/runs/20261203T235017Z-2e3741/141/

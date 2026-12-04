@@ -82,7 +82,7 @@ Anthropic prompt cache: write 1.25×, read 0.1×, min cacheable Opus 4.7 = 4.096
 
 ## TASK_STATE sample (representative)
 
-- Path: `projects/bmazurok__my-work-tasks/active/2026-05-02_prepare-for-public-agpl-release/TASK_STATE.md`
+- Path: `projects/<client>__<project>/active/2026-05-02_prepare-for-public-agpl-release/TASK_STATE.md` (a task in the maintainer's task repository)
 - Chars: 10.228 | Words: 1.447 | ~Tokens: 2.557
 
 ## WORKFLOW_OPERATING_SYSTEM.md detail

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # notify.sh -- Fhorja autonomy track presence-gated desktop notifier (D-3 of
-# projects/bmazurok__my-work-tasks/active/2026-07-03_background-autonomous-run/DECISIONS.md).
+# docs/adr/0081-background-autonomous-run.md).
 #
 # The canonical completion/escalation signal for a background autonomous run
 # is the runs-feed file plus the board (ADR-0080) and the contract-mandated

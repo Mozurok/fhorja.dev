@@ -1,6 +1,6 @@
 # ADR-0247: Independent review inputs and evaluated artifacts carry their evidence
 
-- Status: Accepted. Implementation choices rest on provisional P-1, P-2 and P-4; P-4 is high impact because it records cost-related policy, and awaits confirmation before merge.
+- Status: Accepted. Implementation choices rested on provisional P-1, P-2 and P-4; P-4 is high impact because it records cost-related policy. Confirmed by the maintainer on 2026-12-03 through locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory, as listed under `## Notes`.
 - Date: 2026-10-03
 - Tags: review-inputs, worker-results, evaluation, provenance, ci
 - Supersedes: nothing. Clarifies the input and evidence mechanisms of ADR-0033, ADR-0208 and ADR-0242 without changing their isolation or transport decisions.
@@ -104,3 +104,7 @@ as unknown rather than inferred from tokens or helper defaults.
 - `.github/workflows/lint.yml`, `scripts/tests/test-ci-test-list-coverage.sh`.
 - [ADR-0208](./0208-plan-approval-self-runs.md).
 - [ADR-0242](./0242-a-fleet-worker-returns-through-its-own-worktree.md).
+
+## Notes
+
+- Resolved on 2026-12-03 by locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory: P-1, P-2 and P-4 are confirmed as this ADR describes them. The original text of those provisional decisions was lost with their task folder, so what is confirmed is the description above, not a wording nobody can read now. P-4 records policy only and authorizes no spending (see Negative).

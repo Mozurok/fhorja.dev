@@ -1,6 +1,6 @@
 # ADR-0235: The agent replaces its own provisional decision with a new P-N
 
-- **Status**: Accepted. The rule is provisional P-1 of its task, listed in the draft PR for the maintainer to confirm.
+- **Status**: Accepted. The rule rested on provisional P-1 of its task. Confirmed by the maintainer on 2026-12-03 through locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory, as listed under `## Notes`.
 - **Date**: 2026-09-24
 - **Tags**: provisional-decisions, decisions, replaces, pr-package, check-plan-coverage, adr-0233
 
@@ -55,3 +55,7 @@ WHILE a P-N is not yet confirmed or superseded by the maintainer, the agent SHAL
 - `commands/pr-package.md` (the "Decisions made without you" list).
 - `scripts/check-plan-coverage.sh` rule 4b and `scripts/tests/test-check-plan-coverage.sh` checks 30 and 31.
 - ADR-0233 (provisional decisions and the draft PR).
+
+## Notes
+
+- Resolved on 2026-12-03 by locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory: P-1 (the rule this ADR records) is confirmed as written. The task folder that held the provisional text no longer exists, so the resolution is recorded here, in the form ADR-0249 uses.

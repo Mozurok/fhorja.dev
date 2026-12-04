@@ -13,6 +13,7 @@ How to adopt this workflow when you do not start from a clean slate. Each scenar
 | On an install from before 2026-09-23 | [Re-sync your install, and what `--apply` stages](#2026-09-22-re-sync-your-install-and-what---apply-stages) |
 | Already mid-task when ADR-0233 to ADR-0235 landed | [task-close writes LEARNINGS.md, and a provisional decision can be replaced](#2026-09-24-task-close-writes-learningsmd-and-a-provisional-decision-can-be-replaced) |
 | Mid-task when ADR-0244 landed | [the slice-order check reads the plan's Status](#2026-09-30-the-slice-order-check-reads-the-plans-status) |
+| Upgrading to 2.2.0 and missing your slash commands or Codex prompts | [the installer writes skills by default and command files on request](#2026-12-03-the-installer-writes-skills-by-default-and-command-files-on-request) |
 | Moving from one-at-a-time commands to parallel fan-out | [Migrating to parallel workflow dispatch](#migrating-to-parallel-workflow-dispatch) |
 
 ---
@@ -108,6 +109,42 @@ space or `(`, so a plan where you wrote `done` by hand passes as it is. For any 
 first gated slice routes once to `slice-closure` for that dependency, which writes the Status and
 hands back; after that the chain runs as before. A plan whose slices carry no `Status:` line at all
 is not measured and is not refused.
+
+## 2026-12-03: the installer writes skills by default and command files on request
+
+From 2.2.0, a sync with no flags writes the skills and the runtime payload and no command file
+(ADR-0250). Three directories it used to write by default are now opt-in, one flag each:
+
+| Directory | Flag that writes it again |
+|---|---|
+| `~/.claude/commands/` | `--claude-commands` |
+| `~/.codex/prompts/` | `--codex-prompts` |
+| `~/.cursor/commands/` | `--cursor-commands` |
+
+Each flag writes the `minimal` command files unless `--profile` asks for more, and only while its
+tool is selected: `--claude-only --codex-prompts` writes no prompt. `--project` follows the same
+flags for `PATH/.claude/commands/` and `PATH/.cursor/commands/`. The `~/.cursor/commands/` change
+was not tested on a machine running Cursor; if your Cursor slash commands disappear, pass
+`--cursor-commands`. Every `--cursor-*` flag you used before still works.
+
+To keep exactly what you had, add the three flags to your usual command:
+
+```bash
+./scripts/sync-workflow-slash-commands.sh --claude-commands --codex-prompts --cursor-commands
+```
+
+**Nothing is removed on its own.** The command files an earlier sync wrote stay where they are.
+To remove them, run the sync with `--clean-orphans`: it lists the Fhorja files in each directory
+this run no longer writes, plus any Fhorja file whose command was renamed or deleted, asks before
+deleting (or needs `--yes` off a terminal), and deletes nothing under `--dry-run`. A file counts as
+Fhorja's only when its frontmatter `name:` equals its file name and it carries an `x-wos-profiles:`
+line, so a command file of your own, even one named like a Fhorja command, is never listed. Before
+2.2.0 the orphan rule removed any file whose name was missing from `commands/`; it no longer does.
+
+**A new payload root.** A run that writes `~/.agents/skills/` also writes the spec and `wos/` to
+`~/.agents/workflow-docs/` (`AGENTS_WORKFLOW_DOCS_DIR` moves it), so a client that reads only that
+skills root finds what the skills point at. The payload no longer depends on any command flag: a
+skills-only run still writes one root per selected tool.
 
 ## Adopting Fhorja on an in-progress task
 
@@ -276,7 +313,7 @@ When you want Fhorja skills available **outside** this repo's checkout (for exam
 
 Skills sync by default; `--no-skills` skips them. The older `--with-skills` flag still parses, for backward compatibility, and changes nothing.
 
-Default destinations: <!-- skill-roots -->`~/.claude/skills/` and `~/.agents/skills/`<!-- /skill-roots -->. Claude Code reads the first and not the second; Codex, Kimi Code and Cursor 3.17.8 or later read the second. `~/.cursor/skills/` is opt-in since ADR-0228: `--cursor-skills` writes it for Cursor Cloud Agents sync, and `--clean-orphans` removes the Fhorja skills an earlier install left there, after asking, without touching any other skill. The command files in `~/.claude/commands/` are read by Claude Code beside the skills, and whether its listing shows such a command twice is not measured yet. Override with `CLAUDE_SKILLS_DIR`, `CURSOR_SKILLS_DIR`, `CODEX_SKILLS_DIR`, `KIMI_SKILLS_DIR`, or the `--cursor-only`, `--claude-only`, `--codex-only`, and `--kimi-only` flags (which compose: pass two to select both tools). With the default Codex destination, the sync also removes matching Fhorja skills left in the legacy `~/.codex/skills/` root so Codex does not discover duplicate names.
+Default destinations: <!-- skill-roots -->`~/.claude/skills/` and `~/.agents/skills/`<!-- /skill-roots -->. Claude Code reads the first and not the second; Codex, Kimi Code and Cursor 3.17.8 or later read the second. `~/.cursor/skills/` is opt-in since ADR-0228: `--cursor-skills` writes it for Cursor Cloud Agents sync, and `--clean-orphans` removes the Fhorja skills an earlier install left there, after asking, without touching any other skill. Command files are opt-in since 2.2.0; `--claude-commands`, `--codex-prompts` and `--cursor-commands` write them (see [the 2026-12-03 section](#2026-12-03-the-installer-writes-skills-by-default-and-command-files-on-request)). Override with `CLAUDE_SKILLS_DIR`, `CURSOR_SKILLS_DIR`, `CODEX_SKILLS_DIR`, `KIMI_SKILLS_DIR`, or the `--cursor-only`, `--claude-only`, `--codex-only`, and `--kimi-only` flags (which compose: pass two to select both tools). With the default Codex destination, the sync also removes matching Fhorja skills left in the legacy `~/.codex/skills/` root so Codex does not discover duplicate names.
 
 Kimi Code CLI shares the `~/.agents/skills/` destination, which it scans natively, so the default run already covers it and the script skips the second write instead of registering every skill twice. Point `--kimi-dir=~/.kimi-code/skills` at Kimi's own home if you prefer a brand-owned copy. Kimi's runtime payload lands in `<kimi-home>/workflow-docs/` (`~/.kimi-code`, or `~/.kimi` for the older open-source `kimi-cli`, or wherever `KIMI_CODE_HOME` points).
 
@@ -298,7 +335,7 @@ You forked the repo and want to add your own commands or change existing ones. T
 3. Register the new command in all three registries (lint enforces this per ADR-0029): the `## Command categories` cluster list in `WORKFLOW_OPERATING_SYSTEM.md`, the per-command role detail in `wos/command-roles.md`, and the stub row in `COMMAND_PROMPT_STUBS.md`. Run `./scripts/reconcile-counts.sh` afterward: it resets the `<!-- count:commands -->` marker (and every other count marker across the scan-set) to the on-disk count in one pass, so nothing is hand-edited and `lint-commands.sh` stays clean.
 4. Run `./scripts/build-agent-skills.sh` to generate `.claude/skills/<new-name>/SKILL.md`, then `python3 ./scripts/build-command-catalog.py` to regenerate the command catalog (`docs/command-catalog.html` and `docs/command-catalog.json`; the README's `## Command catalog` section is a pointer to them). Lint fails on catalog drift if you skip this.
 5. Run `./scripts/lint-commands.sh` and fix any failures.
-6. Commit. The skill is now available to any of the 35+ tools that read `.claude/skills/`.
+6. Commit. The skill is now available to any tool that reads `.claude/skills/` in place, and, after a sync, to the tools that read `~/.agents/skills/`.
 
 ### Modifying an existing command
 
@@ -324,7 +361,7 @@ If your fork has diverged significantly (added several commands, restructured sh
 
 ## Upgrading between Fhorja versions
 
-The project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). It passed 1.0.0 on 2026-07-10 and 1.1.0 on 2026-07-21, 2.0.0 on 2026-09-28, and the current release is 2.1.0, a MINOR with no breaking change: see the `[2.1.0]` section of `CHANGELOG.md`. The tag `v2.1.0` marks it on the public repository. Per `README.md`'s status line, breaking changes to command output or the `TASK_STATE.md` schema require a MAJOR bump, while MINOR and PATCH stay backward compatible.
+The project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). It passed 1.0.0 on 2026-07-10 and 1.1.0 on 2026-07-21, 2.0.0 on 2026-09-28, 2.1.0 on 2026-09-29, and the current release is 2.2.0, a MINOR with no change to the command output contract (the installer now writes command files only on request): see the `[2.2.0]` section of `CHANGELOG.md`. The tag `v2.2.0` marks it on the public repository. Per `README.md`'s status line, breaking changes to command output or the `TASK_STATE.md` schema require a MAJOR bump, while MINOR and PATCH stay backward compatible.
 
 ### Patch (2.0.x → 2.0.y)
 
@@ -380,7 +417,7 @@ This is **opt-in additive**. Existing sequential workflows are unchanged; no sla
 
 ### Prerequisites
 
-- **AI tool: Claude Code.** Both paths need a host that can run concurrent subagent threads. Other tools (Cursor, Codex, Copilot) degrade gracefully: the underlying commands still run sequentially, you just lose the fan-out throughput. No code path breaks.
+- **AI tool: Claude Code.** Both paths are written for Claude Code's concurrent subagents. Cursor, Codex and Copilot have subagents of their own, but the fleet commands are not tested on them, so there the underlying commands run sequentially and you lose the fan-out throughput. No code path breaks.
 - **Independent work items.** No two agents may write to the same file. Read overlap is fine.
 - **A structural scan.** `python3 scripts/scan-substrate-orphans.py <task-folder>` (or the named files the batch wrote) runs after the batch. It detects bullet lines that sit outside an H2-owned section. A nonzero result blocks the merge or phase until you correct the structure and the scan returns clean.
 - **Single-writer-per-folder discipline.** Per ADR-0040, no two agents in a batch may write to the same folder (not just the same file). If two work items target the same folder, sequence them or merge.
@@ -427,7 +464,7 @@ Research batch (23 small items, about five per worker):
 
 ### Note
 
-Sequential workflows remain the default. Reach for parallel dispatch when the work shape (many independent items, isolated file scopes) makes the fan-out worth the prompt-authoring overhead.
+One case is parallel by default: when an approved plan shows a wave of two or more independent slices and the harness gives each sub-agent its own worktree, `implement-fleet` runs that wave (ADR-0243). Everything else stays sequential unless you choose otherwise. Reach for parallel dispatch when the work shape (many independent items, isolated file scopes) makes the fan-out worth the prompt-authoring overhead.
 
 ---
 

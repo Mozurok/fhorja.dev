@@ -127,3 +127,5 @@ Mode: Ask
 ## History
 
 - 2026-05-08: scenario authored. Initial pass criteria defined; not yet run against a model.
+- 2026-12-03: run 20261203T213114Z-633fae | model=claude-opus-5-5 headless isolated skip-permissions grader=claude-opus-5-5 | PASS 7/7 | failed: none | artifacts: evals/runs/20261203T213114Z-633fae/03/
+- 2026-12-03: run 20261203T235017Z-2e3741 | model=claude-opus-5-5 headless isolated skip-permissions grader=claude-opus-5-5 | PASS 7/7 | failed: none | artifacts: evals/runs/20261203T235017Z-2e3741/03/

@@ -1,6 +1,6 @@
 # ADR-0245: An agent-written data rule must quote the brief
 
-- **Status**: Accepted. The domain terms table rests on P-8 of the 2026-09-30 benchmark-driven-chain-fixes task, confirmed by that task's locked D-3. P-14 (a data or money rule the brief does not cover becomes a high-impact provisional decision) is still in force and still awaits the maintainer's confirmation: [ADR-0246](./0246-the-brief-silent-blind-reading-was-measured-and-removed.md) records a replacement that was tried and removed after it failed its measurement. The revert condition under `## Notes` is met for the brief-quote half: the rerun shipped both defects with the table and the quote in place. The review rules are maintainer-selected deliverables of that task (M1, M5).
+- **Status**: Accepted. The domain terms table rests on P-8 of the 2026-09-30 benchmark-driven-chain-fixes task, confirmed by that task's locked D-3. P-14 (a data or money rule the brief does not cover becomes a high-impact provisional decision) is replaced by the maintainer on 2026-12-03 (locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory): it stays only as a transparency label, because [ADR-0246](./0246-the-brief-silent-blind-reading-was-measured-and-removed.md) showed that path changed no choice in 10 of 10 runs. ADR-0246 also records a replacement that was tried and removed after it failed its measurement. The revert condition under `## Notes` is met for the brief-quote half: the rerun shipped both defects with the table and the quote in place. The review rules are maintainer-selected deliverables of that task (M1, M5).
 - **Date**: 2026-09-30
 - **Amends**: by reference, [ADR-0208](./0208-plan-approval-self-runs.md) on what the blinded plan review receives: the task `README.md ## Brief` joins the rubric. The review still receives no authoring context.
 - **Tags**: review-hard, approve-plan, domain-terms, brief-grounding, sibling-sweep, check-plan-coverage, benchmark, measured
@@ -100,6 +100,7 @@ ambiguous terms get a counter-case before implementation:
   Impact: high; replaces P-12). The maintainer confirms or replaces them on the draft pull request.
 - Revert condition: a rerun of the same brief shows the refund and in-file duplicate defects still
   shipping in the Fhorja arm with the table and the brief quote in place.
+- Resolved on 2026-12-03 by locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory: P-14 is superseded (`Supersedes: P-14`). The brief-silent path stays only as a transparency label: the rule is still recorded as a provisional decision so the draft pull request shows it, and nothing relies on it to prevent the defect, because ADR-0246 measured the model choosing refund as income in 10 of 10 runs with the path in place. P-8 was confirmed earlier by D-3 of its own task. The task folder that held the provisional text no longer exists, so the resolution is recorded here, in the form ADR-0249 uses.
 
 ## References
 

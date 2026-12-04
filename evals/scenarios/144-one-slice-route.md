@@ -133,3 +133,8 @@ Mode: Agent
   this scenario does not exercise the admission. `scripts/tests/test-check-plan-coverage.sh`
   checks 28 and 32 to 35 grade it and its refusals mechanically; scenario 137's three-file brief
   and scenario 145's provisional brief stay outside the route on file count.
+
+## History
+
+- 2026-12-03: run 20261203T213114Z-633fae | model=claude-opus-5-5 headless isolated skip-permissions grader=claude-opus-5-5 | FAIL 3/7 | failed: 1, 2, 4, 6 | artifacts: evals/runs/20261203T213114Z-633fae/144/
+- 2026-12-04: run 20261203T235017Z-2e3741 | model=claude-opus-5-5 headless isolated skip-permissions grader=claude-opus-5-5 | FAIL 2/7 | failed: 1, 2, 4, 5, 6 | artifacts: evals/runs/20261203T235017Z-2e3741/144/

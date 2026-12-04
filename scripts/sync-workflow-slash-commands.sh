@@ -1,26 +1,32 @@
 #!/usr/bin/env bash
-# Sync workflow command markdown files to Cursor, Claude Code, Codex, and Kimi Code CLI directories.
-# Source: <repo>/commands/*.md  →  same filenames (e.g. task-init.md → /task-init in Claude Code).
+# Sync the workflow's agent skills and runtime payload to Claude Code, Cursor, Codex, and Kimi
+# Code CLI, and, on request, the command markdown files to the tools that still read them.
+# Source: <repo>/.claude/skills and <repo>/commands/*.md (same filenames, e.g. task-init.md).
 #
 # Run it bare on a terminal for a guided wizard; pass any flag (or run in CI / a
 # pipe) for the scriptable non-interactive path. Skills sync by default; use
 # --no-skills to opt out.
 #
-# Defaults:
-#   Cursor (legacy slash):  ~/.cursor/commands
-#   Claude  (legacy slash):  ~/.claude/commands
-#   Codex  (custom prompts): ~/.codex/prompts (invoked as /prompts:<name>)
-#   Kimi   (skills only):    no custom-command directory exists; see the Kimi note below
+# Defaults (ADR-0250):
 #   Skills (open standard): ~/.claude/skills and ~/.agents/skills (ON by default).
 #                           Cursor 3.17.8 or later reads ~/.agents/skills natively, so
 #                           ~/.cursor/skills is written only under --cursor-skills (ADR-0228).
+#   Runtime payload:        one workflow-docs root per selected tool, plus
+#                           ~/.agents/workflow-docs whenever ~/.agents/skills is written.
+#   Command files, OFF by default, one opt-in flag each:
+#     Cursor (legacy slash):  ~/.cursor/commands  (--cursor-commands)
+#     Claude (legacy slash):  ~/.claude/commands  (--claude-commands)
+#     Codex (custom prompts): ~/.codex/prompts    (--codex-prompts; invoked as /prompts:<name>)
+#   Kimi   (skills only):    no custom-command directory exists; see the Kimi note below
 #
 # Docs:
-#   Cursor: project .cursor/commands or user commands (this script targets the user dir by default).
+#   Cursor: project .cursor/commands or user commands (this script targets the user dir under --cursor-commands).
+#           Renamed Grok Build on 2026-11-30; its docs keep the .cursor paths (checked 2026-12-03):
+#           https://docs.grok.com/build/agents-window/customize-cursor
 #   Claude Code: https://code.claude.com/docs/en/skills (custom commands under .claude/commands/)
-#   Codex CLI: https://developers.openai.com/codex/custom-prompts
+#   Codex CLI: https://learn.chatgpt.com/docs/custom-prompts
 #              Custom prompts are deprecated; prefer skills for reusable workflows.
-#              https://developers.openai.com/codex/skills
+#              https://learn.chatgpt.com/docs/build-skills
 #   Kimi Code CLI: https://www.kimi.com/code/docs/en/kimi-code-cli/customization/skills.html
 #                  https://www.kimi.com/code/docs/en/kimi-code-cli/configuration/data-locations.html
 #   Agent Skills (open standard): https://agentskills.io/specification
@@ -86,6 +92,11 @@ WITH_SKILLS=1          # skills ON by default (opt out with --no-skills)
 DO_CLEAN_ORPHANS=0
 ASSUME_YES=0
 WITH_CURSOR_SKILLS=0   # ~/.cursor/skills is opt-in (ADR-0228); --cursor-skills turns it on
+# The three command targets are opt-in (ADR-0250). A tool's command files are written only when
+# its tool is selected AND its flag is set; the runtime payload never depends on these.
+WITH_CURSOR_COMMANDS=0 # --cursor-commands: ~/.cursor/commands
+WITH_CLAUDE_COMMANDS=0 # --claude-commands: ~/.claude/commands
+WITH_CODEX_PROMPTS=0   # --codex-prompts:   ~/.codex/prompts
 PRINT_OVERRIDES=""     # --print-skill-overrides=<minimal|core>: print, write nothing
 PROJECT=""
 PROFILE_SET=0   # 1 only when the caller passed --profile=TIER explicitly (D-4, ADR-0059)
@@ -104,6 +115,11 @@ CODEX_WORKFLOW_DOCS_DEST="${CODEX_WORKFLOW_DOCS_DIR:-${HOME}/.codex/workflow-doc
 # Kimi keeps its payload under its own home so it moves with KIMI_CODE_HOME, the
 # same way the other three destinations sit next to the config each tool reads.
 KIMI_WORKFLOW_DOCS_DEST="${KIMI_WORKFLOW_DOCS_DIR:-${KIMI_HOME}/workflow-docs}"
+# The neutral root, for a client that reads only ~/.agents/skills (Copilot, Antigravity, Kiro,
+# Junie): every skill points at the spec and wos/ (ADR-0210), and such a client has no payload
+# root of its own. It sits beside the shared skills root, so it follows CODEX_SKILLS_DIR the way
+# Cursor's shared root does, and it is written only when that root is (ADR-0250).
+AGENTS_WORKFLOW_DOCS_DEST="${AGENTS_WORKFLOW_DOCS_DIR:-$(dirname "${CODEX_SKILLS_DEST%/}")/workflow-docs}"
 
 usage() {
   sed -n '1,160p' <<'EOF'
@@ -111,29 +127,42 @@ Usage: sync-workflow-slash-commands.sh [options]
 
 Run with no options on a terminal to open an interactive wizard. Pass any option
 (or run in CI / a pipe) to take the non-interactive path and copy the workflow
-repository's commands/*.md and, by default, the agent skills to Cursor, Claude
-Code, Codex, and/or Kimi Code directories.
+repository's agent skills and runtime payload to Claude Code, Cursor, Codex,
+and/or Kimi Code directories. Command files (commands/*.md) are written only on
+request: --claude-commands, --codex-prompts, --cursor-commands (ADR-0250).
 
 Options:
   --dry-run              Print actions only; do not write files.
-  --profile=TIER         Which command set to install: minimal (the everyday
-                         loop; the default), core (~50 commands), or full
+  --profile=TIER         Which set to install: minimal (the everyday loop; the
+                         default for command files), core (~50 commands), or full
                          (every flat command file). Passing --profile explicitly also
                          filters the skills mirror: minimal installs the spine
                          skills, core installs only core-tier skills, full (or an
                          empty --profile=) installs every skill. Omitting --profile
-                         entirely leaves skills unfiltered. Add --no-skills to install
-                         commands without skills.
+                         entirely leaves skills unfiltered.
   --no-skills            Do NOT sync agent skills (skills sync by default).
   --with-skills          Sync agent skills (default; kept for backward compatibility).
-  --clean-orphans        Also remove command files in the destinations that no
-                         longer exist in the source (renamed or deleted commands),
-                         and, unless --cursor-skills is set, the Fhorja skills an
-                         earlier install left in ~/.cursor/skills. A skill there counts
-                         as Fhorja's only when its name is a Fhorja skill AND its
-                         SKILL.md carries the x-wos-profiles key; any other skill is
-                         left alone. Asks for confirmation on a terminal; needs --yes
-                         otherwise; deletes nothing under --dry-run.
+  --claude-commands      Also write the command files to ~/.claude/commands (off by
+                         default: Claude Code reads the same names from ~/.claude/skills,
+                         and a skill wins over a command of the same name).
+  --codex-prompts        Also write the Codex custom prompts to ~/.codex/prompts (off
+                         by default: Codex deprecated custom prompts in favor of skills).
+  --cursor-commands      Also write the command files to ~/.cursor/commands (off by
+                         default: Cursor reads the skills from ~/.agents/skills).
+                         Each of the three applies only while its tool is selected.
+  --clean-orphans        Remove Fhorja's command files that should not be there: in any
+                         of the three command directories, a file whose command no
+                         longer exists in the source, and, in a directory this run does
+                         not write while its tool is selected, every Fhorja file. Also
+                         removes, unless --cursor-skills is set, the Fhorja skills an
+                         earlier install left in ~/.cursor/skills. A command file counts
+                         as Fhorja's only when its frontmatter name: equals its basename
+                         AND it carries an x-wos-profiles: line; a skill only when its
+                         name is a Fhorja skill AND its SKILL.md carries x-wos-profiles.
+                         Anything else is never listed and never removed, and the test
+                         runs again right before each deletion. Asks for confirmation
+                         on a terminal; needs --yes otherwise; deletes nothing under
+                         --dry-run.
   --yes                  Assume yes for confirmations (non-interactive clean-orphans).
   --cursor-skills        Also write the skills to ~/.cursor/skills (CURSOR_SKILLS_DIR
                          moves it). Off by default: Cursor 3.17.8 or later reads
@@ -145,26 +174,30 @@ Options:
                          every Fhorja skill outside TIER (minimal or core) to
                          name-only, then exit. Writes nothing: merge it into
                          ~/.claude/settings.json yourself if you want it.
-  --cursor-only          Update only the Cursor destination.
-  --claude-only          Update only the Claude Code destination.
-  --codex-only           Update only the Codex prompts destination.
+  --cursor-only          Update only the Cursor destinations.
+  --claude-only          Update only the Claude Code destinations.
+  --codex-only           Update only the Codex destinations.
   --kimi-only            Update only the Kimi Code destination (skills + runtime payload;
                          Kimi has no custom-command directory).
                          The four --*-only flags compose: passing two of them selects
                          both tools rather than cancelling each other out.
-  --cursor-dir=PATH      Override Cursor commands directory (default: ~/.cursor/commands).
-  --claude-dir=PATH      Override Claude commands directory (default: ~/.claude/commands).
-  --codex-dir=PATH       Override Codex prompts directory (default: ~/.codex/prompts).
+  --cursor-dir=PATH      Override Cursor commands directory (default: ~/.cursor/commands;
+                         written only under --cursor-commands).
+  --claude-dir=PATH      Override Claude commands directory (default: ~/.claude/commands;
+                         written only under --claude-commands).
+  --codex-dir=PATH       Override Codex prompts directory (default: ~/.codex/prompts;
+                         written only under --codex-prompts).
   --kimi-dir=PATH        Override the Kimi skills directory (default: ~/.agents/skills,
                          the generic directory Kimi scans natively). Use
                          --kimi-dir=~/.kimi-code/skills for a Kimi-owned copy.
-  --project=PATH         Also copy into PATH/.cursor/commands and PATH/.claude/commands,
-                         and the skills into PATH/.claude/skills and PATH/.agents/skills
-                         (PATH/.cursor/skills as well only under --cursor-skills).
-                         Codex custom prompts are user-local only, so --project does not
-                         create project-level Codex prompts. Kimi has no command
-                         directory at either level; its project skills go to
-                         PATH/.agents/skills (or PATH/.kimi-code/skills under --kimi-dir).
+  --project=PATH         Also copy the skills into PATH/.claude/skills and
+                         PATH/.agents/skills (PATH/.cursor/skills as well only under
+                         --cursor-skills), and, under the same opt-in flags as at user
+                         level, the command files into PATH/.claude/commands and
+                         PATH/.cursor/commands. Codex custom prompts are user-local only,
+                         so --project does not create project-level Codex prompts. Kimi
+                         has no command directory at either level; its project skills go
+                         to PATH/.agents/skills (or PATH/.kimi-code/skills under --kimi-dir).
   --with-docs            Also copy the optional reference docs (README, demo, stubs, templates/)
                          into WORKFLOW_DOCS_DIR (default: ~/.cursor/workflow-docs),
                          CLAUDE_WORKFLOW_DOCS_DIR (default: ~/.claude/workflow-docs), and, if
@@ -178,6 +211,8 @@ Environment:
   CLAUDE_WORKFLOW_DOCS_DIR  Second copy for Claude Code (default: ~/.claude/workflow-docs).
   CODEX_WORKFLOW_DOCS_DIR   Third copy for Codex (default: ~/.codex/workflow-docs).
   KIMI_WORKFLOW_DOCS_DIR    Fourth copy for Kimi (default: <kimi-home>/workflow-docs).
+  AGENTS_WORKFLOW_DOCS_DIR  Neutral copy, written when ~/.agents/skills is (default: the
+                            directory beside CODEX_SKILLS_DIR, ~/.agents/workflow-docs).
   CLAUDE_SKILLS_DIR      Skills destination, Claude Code (default: ~/.claude/skills).
   CURSOR_SKILLS_DIR      Skills destination written only under --cursor-skills (default: ~/.cursor/skills).
   CODEX_SKILLS_DIR       Skills destination shared by Codex, Kimi and Cursor (default: ~/.agents/skills).
@@ -192,9 +227,11 @@ Cursor before 3.17.8 did not load ~/.agents/skills: update Cursor, or pass
 scripts/build-agent-skills.sh --check and refuses on drift; without python3 it
 prints "skills not checked: python3 absent" and continues. --no-skills skips both.
 
-Note: EVERY sync, with or without --with-docs, also writes the runtime payload
-(WORKFLOW_OPERATING_SYSTEM.md + wos/) into the four workflow-docs destinations above, for
-whichever tools the run targets. Every command's mandatory bootstrap reads four named
+Note: EVERY sync, with or without --with-docs and with or without a command flag, also
+writes the runtime payload (WORKFLOW_OPERATING_SYSTEM.md + wos/) into the workflow-docs
+destinations above, for whichever tools the run targets, and into the neutral
+~/.agents/workflow-docs whenever it writes ~/.agents/skills, for a client that reads only
+that skills root (ADR-0250). Every command's mandatory bootstrap reads four named
 sections of the spec, and commands cite wos/<topic>.md with several of those loads MANDATORY,
 so both are runtime dependencies rather than the optional reading material --with-docs
 carries. The spec moved into the payload in ADR-0129; before that it shipped only to the
@@ -206,7 +243,11 @@ add it via your normal workflow so those paths resolve.
 
 Codex note: custom prompts load from ~/.codex/prompts and are invoked as
 /prompts:<name> (for example /prompts:task-init). They are deprecated in favor
-of skills, so the default skills sync is the recommended Codex workflow surface.
+of skills, so the default skills sync is the Codex workflow surface and
+--codex-prompts writes the prompts only for those who still invoke them.
+
+Cursor note: ~/.cursor/commands became opt-in in 2.2.0 without a test on a
+machine running the app; --cursor-commands writes it as before.
 
 Kimi note: Kimi Code CLI has no user-defined slash-command directory, so a Kimi
 sync writes skills and the runtime payload only, and --no-skills leaves it with
@@ -271,6 +312,9 @@ while [[ $# -gt 0 ]]; do
     --clean-orphans) DO_CLEAN_ORPHANS=1 ;;
     --yes|-y) ASSUME_YES=1 ;;
     --cursor-skills) WITH_CURSOR_SKILLS=1 ;;
+    --cursor-commands) WITH_CURSOR_COMMANDS=1 ;;
+    --claude-commands) WITH_CLAUDE_COMMANDS=1 ;;
+    --codex-prompts) WITH_CODEX_PROMPTS=1 ;;
     --print-skill-overrides=*) PRINT_OVERRIDES="${1#*=}"; [[ -n "$PRINT_OVERRIDES" ]] || { echo "--print-skill-overrides needs a value: minimal or core" >&2; exit 2; } ;;
     --print-skill-overrides) [[ $# -ge 2 && "$2" != -* ]] || { echo "--print-skill-overrides needs a value: minimal or core" >&2; exit 2; }; PRINT_OVERRIDES="$2"; shift ;;
     --cursor-only) select_only cursor ;;
@@ -323,12 +367,9 @@ file_in_profile() {
 
 # Skill profile filter (D-4, ADR-0059). Same intent as file_in_profile(), but
 # reads the generated .claude/skills/<name>/SKILL.md, not the canonical
-# commands/*.md source. build-agent-skills.sh normalizes the canonical
-# flow-style `x-wos-profiles: [core, full]` into spec-conformant block-style
-# YAML on emit (see render_skill() in that script), so the shape here is:
-#   x-wos-profiles:
-#     - core
-#     - full
+# commands/*.md source. build-agent-skills.sh rewrites the canonical flow-style
+# `x-wos-profiles: [core, full]` on emit, and since E4.1b the shape here is the
+# quoted scalar `x-wos-profiles: "core, full"` (the block form below is legacy).
 # Only ever called with a tier the caller explicitly asked for; see
 # skills_effective_profile() below for how that intent is derived.
 # Reads BOTH shapes of x-wos-profiles, on purpose and in this order:
@@ -480,15 +521,77 @@ detect_source() { # -> "<repo-basename> @ <branch>"
   printf '%s @ %s' "$(basename "$REPO_ROOT")" "$branch"
 }
 
-list_orphans() { # $1 = dest dir -> basenames present in dest but absent from SRC
+# is_fhorja_command <file> -> 0 when the file is a command file Fhorja installed (provisional
+# P-4, ADR-0250): a regular file whose frontmatter `name:` equals its basename and that carries
+# an `x-wos-profiles:` line, which every commands/*.md has and an installed copy keeps. A name
+# match alone is not enough: the three command directories are shared with the user's own
+# commands, and the orphan rule used to delete any *.md absent from commands/, a user's included.
+is_fhorja_command() {
+  local f="$1" base
+  [[ -f "$f" && ! -L "$f" ]] || return 1
+  base="$(basename "$f" .md)"
+  awk -v want="$base" -v sq="'" '
+    NR == 1 && !/^---[[:space:]]*$/ { exit }
+    /^---[[:space:]]*$/ { fm++; if (fm == 2) exit; next }
+    fm == 1 && /^name:/ {
+      v = $0
+      sub(/^name:[[:space:]]*/, "", v)
+      sub(/[[:space:]]+$/, "", v)
+      gsub(/"/, "", v)
+      gsub(sq, "", v)
+      if (v == want) named = 1
+      next
+    }
+    fm == 1 && /^[[:space:]]*x-wos-profiles:/ { profiled = 1 }
+    END { exit((named && profiled) ? 0 : 1) }
+  ' "$f"
+}
+
+list_orphans() { # $1 = dest dir -> basenames of Fhorja command files in dest that SRC no longer has
   local dest="$1" f base
   [[ -d "$dest" ]] || return 0
   shopt -s nullglob
   for f in "$dest"/*.md; do
     base="$(basename "$f")"
-    [[ -f "${SRC}/${base}" ]] || echo "$base"
+    [[ -f "${SRC}/${base}" ]] && continue
+    is_fhorja_command "$f" && echo "$base"
   done
   shopt -u nullglob
+  return 0
+}
+
+list_fhorja_commands() { # $1 = dest dir -> basenames of every Fhorja command file in dest
+  local dest="$1" f
+  [[ -d "$dest" ]] || return 0
+  shopt -s nullglob
+  for f in "$dest"/*.md; do
+    is_fhorja_command "$f" && basename "$f"
+  done
+  shopt -u nullglob
+  return 0
+}
+
+# command_target_written <cursor|claude|codex> -> 0 when this run writes that command directory:
+# its tool is selected and its opt-in flag is set (ADR-0250).
+command_target_written() {
+  case "$1" in
+    cursor) [[ "$DO_CURSOR" -eq 1 && "$WITH_CURSOR_COMMANDS" -eq 1 ]] ;;
+    claude) [[ "$DO_CLAUDE" -eq 1 && "$WITH_CLAUDE_COMMANDS" -eq 1 ]] ;;
+    codex)  [[ "$DO_CODEX" -eq 1 && "$WITH_CODEX_PROMPTS" -eq 1 ]] ;;
+    *) return 1 ;;
+  esac
+}
+
+# command_target_retired <cursor|claude|codex> -> 0 when the tool is selected and this run does
+# not write its command directory, so every Fhorja file left there is a leftover of an install
+# from before 2.2.0 (ADR-0250), the way ~/.cursor/skills is under ADR-0228.
+command_target_retired() {
+  case "$1" in
+    cursor) [[ "$DO_CURSOR" -eq 1 && "$WITH_CURSOR_COMMANDS" -eq 0 ]] ;;
+    claude) [[ "$DO_CLAUDE" -eq 1 && "$WITH_CLAUDE_COMMANDS" -eq 0 ]] ;;
+    codex)  [[ "$DO_CODEX" -eq 1 && "$WITH_CODEX_PROMPTS" -eq 0 ]] ;;
+    *) return 1 ;;
+  esac
 }
 
 # Two tools can legitimately resolve to the same directory: Kimi and Codex both
@@ -498,6 +601,7 @@ list_orphans() { # $1 = dest dir -> basenames present in dest but absent from SR
 # what each phase already wrote and skip the repeat, out loud.
 SYNCED_SKILL_DESTS="|"
 SYNCED_PAYLOAD_DESTS="|"
+WROTE_SHARED_SKILLS=0
 
 # dest_is_new <list-contents> <dest> -> 0 when unseen. Callers append themselves.
 dest_is_new() {
@@ -743,6 +847,9 @@ sync_skills_dest() {
     return 0
   fi
   SYNCED_SKILL_DESTS="${SYNCED_SKILL_DESTS}${dest%/}|"
+  # The shared root (~/.agents/skills by default) is the one a client with no payload root of
+  # its own reads, so writing it is what calls for the neutral payload beside it (ADR-0250).
+  [[ "${dest%/}" == "${CODEX_SKILLS_DEST%/}" ]] && WROTE_SHARED_SKILLS=1
   local sp
   sp="$(skills_effective_profile)"
   echo "==> ${label}: ${dest}"
@@ -869,28 +976,51 @@ cleanup_legacy_codex_skills() {
 }
 
 # ---------------------------------------------------------------------------
-# Clean orphans: remove command files in the command destinations that no
-# longer exist in the source (renamed or deleted commands). Strictly scoped:
-# a dest file is removed only when its basename has NO match under commands/.
+# Clean orphans: remove Fhorja's command files that should not be there, and the
+# Fhorja skills an earlier install left in ~/.cursor/skills. Strictly scoped: a
+# command file is listed only when is_fhorja_command says it is Fhorja's, and the
+# test runs again right before each deletion (provisional P-4, ADR-0250). In a
+# command directory this run writes, or whose tool is deselected, only a file
+# whose command no longer exists under commands/ goes; in one this run does not
+# write while its tool is selected, every Fhorja file goes, because that
+# directory stopped being a default destination in 2.2.0.
 # ---------------------------------------------------------------------------
-clean_orphans() {
+
+# list_command_cleanup -> "<label>\t<path>" for every command file clean_orphans would remove.
+list_command_cleanup() {
+  local tools=(cursor claude codex)
   local dests=("$CURSOR_DEST" "$CLAUDE_DEST" "$CODEX_DEST")
   local labels=("Cursor" "Claude Code" "Codex")
-  local found=0 i dest label base
-  echo "Scanning for orphan command files (present in a destination, absent from source)..."
-  for i in "${!dests[@]}"; do
-    dest="${dests[$i]}"; label="${labels[$i]}"
-    [[ -d "$dest" ]] || continue
-    while IFS= read -r base; do
-      [[ -z "$base" ]] && continue
-      printf '  %-12s %s\n' "$label" "$base"
-      found=$((found + 1))
-    done < <(list_orphans "$dest")
+  local i dest base
+  for i in "${!tools[@]}"; do
+    dest="${dests[$i]}"
+    [[ -n "$dest" && -d "$dest" ]] || continue
+    if command_target_retired "${tools[$i]}"; then
+      while IFS= read -r base; do
+        [[ -n "$base" ]] && printf '%s\t%s\n' "${labels[$i]}" "${dest%/}/${base}"
+      done < <(list_fhorja_commands "$dest")
+    else
+      while IFS= read -r base; do
+        [[ -n "$base" ]] && printf '%s\t%s\n' "${labels[$i]}" "${dest%/}/${base}"
+      done < <(list_orphans "$dest")
+    fi
   done
+  return 0
+}
+
+clean_orphans() {
+  local found=0 removed=0 label path base cmd_items leftovers
+  echo "Scanning for Fhorja command files to remove (retired commands, and every Fhorja file in a"
+  echo "command directory this run does not write) and Fhorja skills left in ${CURSOR_SKILLS_DEST}..."
+  cmd_items="$(list_command_cleanup)"
+  while IFS=$'\t' read -r label path; do
+    [[ -z "$path" ]] && continue
+    printf '  %-12s %s\n' "$label" "$path"
+    found=$((found + 1))
+  done <<<"$cmd_items"
   # ~/.cursor/skills stopped being a default destination in ADR-0228. The Fhorja skills an
   # earlier install left there make Cursor list every skill twice, and a sync never removes
   # anything, so this is the one path that takes them out. Only Fhorja's (is_fhorja_skill).
-  local leftovers
   leftovers="$(list_cursor_skill_leftovers)"
   while IFS= read -r base; do
     [[ -z "$base" ]] && continue
@@ -917,19 +1047,23 @@ clean_orphans() {
   fi
   case "$confirm" in
     y|Y|yes)
-      for i in "${!dests[@]}"; do
-        dest="${dests[$i]}"
-        while IFS= read -r base; do
-          [[ -z "$base" ]] && continue
-          rm -f "${dest}/${base}"
-        done < <(list_orphans "$dest")
-      done
+      while IFS=$'\t' read -r label path; do
+        [[ -z "$path" ]] && continue
+        # Re-checked at the moment of deletion, not trusted from the listing above.
+        if is_fhorja_command "$path"; then
+          rm -f -- "$path" && removed=$((removed + 1))
+        else
+          echo "  kept ${path}: no longer a Fhorja command file"
+        fi
+      done <<<"$cmd_items"
       while IFS= read -r base; do
         [[ -z "$base" ]] && continue
         # Re-checked at the moment of deletion, not trusted from the listing above.
-        is_fhorja_skill "${CURSOR_SKILLS_DEST}/${base}" && rm -rf -- "${CURSOR_SKILLS_DEST:?}/${base}"
+        if is_fhorja_skill "${CURSOR_SKILLS_DEST}/${base}"; then
+          rm -rf -- "${CURSOR_SKILLS_DEST:?}/${base}" && removed=$((removed + 1))
+        fi
       done <<<"$leftovers"
-      echo "Removed ${found} orphan item(s)."
+      echo "Removed ${removed} of ${found} listed item(s)."
       ;;
     *) echo "Cancelled. Nothing deleted." ;;
   esac
@@ -944,11 +1078,16 @@ print_summary() {
   else
     skills_txt="no skills"
   fi
-  # Only claim a command install when a tool that HAS a command directory was
-  # targeted. --kimi-only used to report "minimal commands" for a run that, by
-  # Kimi's own design, installed no command file anywhere.
-  if [[ "$DO_CURSOR" -eq 1 || "$DO_CLAUDE" -eq 1 || "$DO_CODEX" -eq 1 ]]; then
-    cmd_txt=" + ${PROFILE:-all} commands"
+  # Only claim a command install when this run wrote a command directory. --kimi-only used
+  # to report "minimal commands" for a run that, by Kimi's own design, installed no command
+  # file anywhere, and since ADR-0250 a default run writes none either.
+  local cmd_dirs=""
+  command_target_written cursor && cmd_dirs="${cmd_dirs}Cursor, "
+  command_target_written claude && cmd_dirs="${cmd_dirs}Claude Code, "
+  command_target_written codex && cmd_dirs="${cmd_dirs}Codex prompts, "
+  cmd_dirs="${cmd_dirs%, }"
+  if [[ -n "$cmd_dirs" ]]; then
+    cmd_txt=" + ${PROFILE:-all} commands (${cmd_dirs})"
   else
     cmd_txt=""
   fi
@@ -961,6 +1100,21 @@ print_summary() {
   echo "Summary: synced ${skills_txt}${cmd_txt} to ${tools:-nothing (every destination was deselected)}."
   if [[ "$DO_KIMI" -eq 1 ]]; then
     echo "  Kimi Code got skills only (no custom-command directory exists); invoke them as /skill:<name>."
+  fi
+  if [[ "$WROTE_SHARED_SKILLS" -eq 1 ]]; then
+    echo "  The runtime payload also goes to ${AGENTS_WORKFLOW_DOCS_DEST}, for clients that read only ${CODEX_SKILLS_DEST}."
+  fi
+  local retired_txt="" retired_n
+  command_target_retired cursor && retired_txt="${retired_txt} --cursor-commands"
+  command_target_retired claude && retired_txt="${retired_txt} --claude-commands"
+  command_target_retired codex && retired_txt="${retired_txt} --codex-prompts"
+  if [[ -n "$retired_txt" ]]; then
+    echo "  Command files are opt-in since 2.2.0 (ADR-0250); to write them, pass:${retired_txt}."
+    retired_n="$(list_command_cleanup | grep -c . || true)"
+    if [[ "${retired_n:-0}" -gt 0 ]]; then
+      echo "  ${retired_n} Fhorja command file(s) from an earlier install remain; --clean-orphans removes"
+      echo "  them after asking, and never a file that is not Fhorja's."
+    fi
   fi
   if [[ "$WITH_SKILLS" -eq 1 ]]; then
     local adv_chars adv_tokens
@@ -1077,24 +1231,31 @@ show_state_panel() {
 # the full skill set while the command list honours the choice.
 
 wizard_custom() {
-  menu_select "Which command set?" \
-    "minimal|the everyday spine commands" \
+  menu_select "Which set?" \
+    "minimal|the everyday spine" \
     "core|around 50 commands" \
     "full|all ${FLAT_COMMAND_COUNT} commands"
   case "$MENU_CHOICE" in 0) set_profile minimal ;; 1) set_profile core ;; 2) set_profile "" ;; esac
-  menu_select "Sync skills too?" "Yes|recommended, the surface models actually load" "No|commands only"
+  menu_select "Sync skills?" "Yes|recommended, the surface models actually load" "No|payload only, unless you add command files"
   case "$MENU_CHOICE" in 0) WITH_SKILLS=1 ;; 1) WITH_SKILLS=0 ;; esac
+  # Command files are opt-in (ADR-0250); one question turns all three directories on.
+  menu_select "Also write command files?" \
+    "No|skills cover every tool (recommended)" \
+    "Yes|~/.claude/commands, ~/.cursor/commands and ~/.codex/prompts"
+  case "$MENU_CHOICE" in
+    1) WITH_CLAUDE_COMMANDS=1; WITH_CURSOR_COMMANDS=1; WITH_CODEX_PROMPTS=1 ;;
+  esac
 }
 
 run_wizard() {
   show_header
   show_state_panel
   menu_select "What do you want to do?" \
-    "Sync everything|all skills + all ${FLAT_COMMAND_COUNT} commands, every tool (recommended)" \
-    "Everyday loop|the everyday spine: skills and commands" \
-    "Custom|choose the command set and skills" \
+    "Sync everything|all skills and the runtime payload, every tool (recommended)" \
+    "Everyday loop|the everyday spine skills and the runtime payload" \
+    "Custom|choose the set, skills, and command files" \
     "Health check|show what would change, write nothing" \
-    "Clean orphans|remove stale command files, and Fhorja skills left in ~/.cursor/skills" \
+    "Clean orphans|remove Fhorja command files no longer installed, and Fhorja skills left in ~/.cursor/skills" \
     "Quit|"
   case "$MENU_CHOICE" in
     0) set_profile ""; WITH_SKILLS=1; run_sync; print_summary ;;
@@ -1122,14 +1283,22 @@ run_sync() {
   # Also before any destination is written, for the same reason: a refusal after the
   # commands and the payload were copied would leave a half-installed machine behind.
   preflight_skills
-  if [[ "$DO_CURSOR" -eq 1 ]]; then
+  # The command directories are opt-in (ADR-0250): written only for a selected tool whose flag
+  # is set. A skipped one is named without its path, so a dry run lists no write to it.
+  if command_target_written cursor; then
     sync_one_dest "Cursor" "$CURSOR_DEST"
+  elif [[ "$DO_CURSOR" -eq 1 ]]; then
+    echo "==> Cursor commands: not written (opt-in since 2.2.0; --cursor-commands writes them)"
   fi
-  if [[ "$DO_CLAUDE" -eq 1 ]]; then
+  if command_target_written claude; then
     sync_one_dest "Claude Code" "$CLAUDE_DEST"
+  elif [[ "$DO_CLAUDE" -eq 1 ]]; then
+    echo "==> Claude Code commands: not written (opt-in since 2.2.0; --claude-commands writes them)"
   fi
-  if [[ "$DO_CODEX" -eq 1 ]]; then
+  if command_target_written codex; then
     sync_one_dest "OpenAI Codex prompts" "$CODEX_DEST"
+  elif [[ "$DO_CODEX" -eq 1 ]]; then
+    echo "==> OpenAI Codex prompts: not written (opt-in since 2.2.0; --codex-prompts writes them)"
   fi
   if [[ "$DO_KIMI" -eq 1 ]]; then
     # Stated rather than silently omitted: Kimi Code CLI exposes no user-defined
@@ -1142,21 +1311,22 @@ run_sync() {
   fi
 
   if [[ -n "$PROJECT" ]]; then
-    if [[ "$DO_CURSOR" -eq 1 ]]; then
+    if command_target_written cursor; then
       sync_one_dest "Cursor (project)" "${PROJECT}/.cursor/commands"
     fi
-    if [[ "$DO_CLAUDE" -eq 1 ]]; then
+    if command_target_written claude; then
       sync_one_dest "Claude Code (project)" "${PROJECT}/.claude/commands"
     fi
-    if [[ "$DO_CODEX" -eq 1 ]]; then
-      echo "==> OpenAI Codex prompts (project): skipped (Codex custom prompts are user-local under ~/.codex/prompts)"
+    if command_target_written codex; then
+      echo "==> OpenAI Codex prompts (project): skipped (Codex custom prompts are user-local only)"
     fi
   fi
 
   # Unconditional with respect to --with-docs, and that placement is the point: inside the
   # WITH_DOCS block below, the payload every command depends on would ship only to users who
   # already knew to ask for optional docs. Gated per tool like every sibling call, so
-  # --cursor-only does not write a Claude destination.
+  # --cursor-only does not write a Claude destination, and never on a command flag (ADR-0250):
+  # a skills-only run still needs the spec and wos/ its skills point at.
   if [[ "$DO_CURSOR" -eq 1 ]]; then
     sync_runtime_payload "Runtime payload (Cursor)" "$WORKFLOW_DOCS_DEST"
   fi
@@ -1235,6 +1405,13 @@ run_sync() {
         fi
       fi
     fi
+  fi
+
+  # The neutral payload root, after the skills, because what calls for it is a write to the
+  # shared skills root (ADR-0250). --no-skills, or a selection that never reaches that root
+  # (--claude-only), leaves it alone.
+  if [[ "$WROTE_SHARED_SKILLS" -eq 1 ]]; then
+    sync_runtime_payload "Runtime payload (neutral)" "$AGENTS_WORKFLOW_DOCS_DEST"
   fi
 
   if [[ "$DO_CLEAN_ORPHANS" -eq 1 ]]; then

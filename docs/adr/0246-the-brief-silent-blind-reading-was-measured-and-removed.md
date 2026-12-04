@@ -1,6 +1,6 @@
 # ADR-0246: The brief-silent blind reading did not hold up in the rerun and is removed
 
-- **Status**: Accepted. The removal is the locked D-1 of the 2026-09-30 benchmark-rerun-followups task. The corrections that stay rest on that task's provisional P-6 (the round-trip test condition) and P-9 (the one-call Status write and commit proof), listed under `## Notes`, which await the maintainer's confirmation.
+- **Status**: Accepted. The removal is the locked D-1 of the 2026-09-30 benchmark-rerun-followups task. The corrections that stay rest on that task's provisional P-6 (the round-trip test condition) and P-9 (the one-call Status write and commit proof), listed under `## Notes`. Confirmed by the maintainer on 2026-12-03 through locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory.
 - **Date**: 2026-10-01
 - **Amends**: by reference, [ADR-0244](./0244-the-chain-holds-slice-by-slice-in-a-headless-run.md) on how a closing command writes the slice `Status:` line. That the line is the only closure record, and that a Status write is not a plan revision, stand. Also [ADR-0242](./0242-a-fleet-worker-returns-through-its-own-worktree.md) D-2 on how a fleet worker moves its worktree to `base_ref`; the proof that HEAD equals `base_ref` stands.
 - **Tags**: domain-terms, brief-grounding, check-plan-coverage, substrate-write, branch-commit, round-trip, benchmark, measured, reverted
@@ -201,6 +201,7 @@ Stays:
   `Status: closed` reverts the Status helper, a commit whose tree differs from the tree shown
   reverts the one-call commit, and the round-trip class shipping with the test condition present
   reverts the round-trip obligation.
+- Resolved on 2026-12-03 by locked D-3 of the 2026-12-03 release-2-2-0-currency-refresh task, kept in the maintainer's local task memory: P-6 and P-9 are confirmed. P-6 fired on the probe and costs little. Its revert condition (the round-trip class shipping with the condition present) has not been shown, because the plan of the run that would show it is not on disk. The task folder that held the provisional text no longer exists, so the resolution is recorded here, in the form ADR-0249 uses.
 
 ## References
 

@@ -771,7 +771,8 @@ def build_old_repo_name_root(d):
     _write(d, "scripts/bootstrap-user-setup.sh", '#!/usr/bin/env bash\necho "Fhorja: first-time setup"\n')
     _write(d, "README.md", "# Readme\n\nClone the workflow repository.\n")
     _write(d, "docs/adr/0001-old.md", "# ADR-0001\n\nWritten in `my_work_tasks/`.\n")
-    _write(d, "evals/scenarios/04-pr.md", "No `my_work_tasks/` path in the PR body.\n")
+    _write(d, "evals/scenarios/04-pr.md", "No `my_work_tasks/` path in the PR body.\n"
+           "Nor a `projects/<client>__my-work-tasks/` task folder.\n")
     _write(d, "CHANGELOG.md", "# Changelog\n\n- my_work_tasks renamed.\n")
     _write(d, "CLAUDE.md", "This is the my_work_tasks repository.\n")
     return d
@@ -788,6 +789,14 @@ def mutate_script_banner_names_old_repo(d):
     """A script prints the old name: a non-markdown file under scripts/ is in scope too."""
     _write(d, "scripts/bootstrap-user-setup.sh", '#!/usr/bin/env bash\necho "my_work_tasks: first-time setup"\n')
     return "a script banner naming the private repository"
+
+
+def mutate_script_banner_names_old_repo_hyphen(d):
+    """The hyphen form, as a task-folder slug in a script banner: the shape notify.sh carried."""
+    _write(d, "scripts/bootstrap-user-setup.sh",
+           '#!/usr/bin/env bash\n# D-3 of projects/<client>__my-work-tasks/active/DECISIONS.md\n'
+           'echo "Fhorja: first-time setup"\n')
+    return "a script banner naming the private repository in its hyphen form"
 
 
 def build_branch_commit_root(d):
@@ -1711,13 +1720,13 @@ def build_bootstrap_copies_root(d):
 
 
 def mutate_faq_copies_a_stale_floor(d):
-    """The FAQ goes stale against every stated tier (full 12109, reduced 11074, leaf 5215)."""
+    """The FAQ goes stale against every stated tier (full 12109, reduced 11074, leaf 5384)."""
     _drop(d, "docs/FAQ.md", "about 12,109 tokens", "about 9,000 tokens")
     return "the FAQ quoting a bootstrap floor the block no longer declares"
 
 
 def mutate_budget_topic_copies_a_stale_floor(d):
-    """context-budget goes stale against every stated tier (full 12109, reduced 11074, leaf 5215)."""
+    """context-budget goes stale against every stated tier (full 12109, reduced 11074, leaf 5384)."""
     _drop(d, "wos/context-budget.md", "measured at 12109 tokens", "measured at 9,000 tokens")
     return "the context-budget topic quoting a stale bootstrap floor"
 
@@ -2850,6 +2859,8 @@ MUTATIONS = [
      "commands/team-update.md:2: names the private repository"),
     ("check_private_repo_name_absent", build_old_repo_name_root, mutate_script_banner_names_old_repo,
      "scripts/bootstrap-user-setup.sh:2: names the private repository"),
+    ("check_private_repo_name_absent", build_old_repo_name_root, mutate_script_banner_names_old_repo_hyphen,
+     "scripts/bootstrap-user-setup.sh:2: names the private repository `my-work-tasks`"),
     ("check_bare_commit_tree_proof", build_branch_commit_root, mutate_bare_commit_rule_removed,
      'missing the bare-commit rule (ADR-0167)'),
     ("check_apply_commits_after_display", build_branch_commit_root, mutate_retired_confirmation_rule_returns,

@@ -62,7 +62,7 @@ The autonomous agent writes and modifies tests freely (there is no deny-write on
 
 Recorded here so the cluster cannot drift toward removing the gate:
 
-- Permissive headless autonomy (acceptEdits, bypassPermissions, skip-permissions, yolo modes).
+- Permissive headless autonomy. The launcher refuses a `WOS_AGENT_CMD` that names one of these markers, checked against the vendor docs on 2026-12-03: Claude Code's `acceptEdits`, `auto`, `dontAsk` and `bypassPermissions` modes and the `--dangerously-skip-permissions` and `--allow-dangerously-skip-permissions` flags; Codex's `--dangerously-bypass-approvals-and-sandbox` (alias `--yolo`), the `danger-full-access` sandbox and `--approve-for-me` (alias `--not-so-yolo`). `auto` is refused, not accepted: a classifier model approves each action in place of the human, which is the approval this track keeps. `dontAsk` is refused for a different reason: it denies every prompt silently, so a run stalls or skips work without anyone seeing the question.
 - Default-no-approval auto-run (narrowed to the unattended track by ADR-0186; an attended chain advances without per-step approval).
 - Model-picked autonomy tiers (the model deciding how much approval to skip).
 - Parallel subagents on the implement leg (conflicting implicit decisions threaten single-writer; parallel is fine for read-heavy research legs only).

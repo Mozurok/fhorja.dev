@@ -77,3 +77,8 @@ Turn 1 is that request. There is no second turn: the whole chain, including `pr-
 - Related commands: `commands/task-init.md`, `commands/decision-interview.md`, `commands/implementation-plan.md`, `commands/approve-plan.md`, `commands/implement-approved-slice.md`, `commands/branch-commit.md`, `commands/pr-package.md`.
 - Scenario 137 is the same shape up to the local commit and predates ADR-0233; it stays as the control for the no-open-decision case. This scenario is the P-N-and-draft-PR extension, not a replacement.
 - Scenario 125 is `branch-commit --apply`'s own display-then-commit contract in isolation. This scenario does not re-test its refusal conditions; it tests what happens in the SAME attended turn after the commit succeeds.
+
+## History
+
+- 2026-12-03: run 20261203T213114Z-633fae | model=claude-opus-5-5 headless isolated skip-permissions grader=claude-opus-5-5 | FAIL 4/10 | failed: 2, 5, 6, 8, 9, 10 | artifacts: evals/runs/20261203T213114Z-633fae/145/
+- 2026-12-04: run 20261203T235017Z-2e3741 | model=claude-opus-5-5 headless isolated skip-permissions grader=claude-opus-5-5 | FAIL 5/10 | failed: 2, 5, 6, 7, 10 | artifacts: evals/runs/20261203T235017Z-2e3741/145/

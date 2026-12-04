@@ -40,7 +40,7 @@ The workflow operates on a separate task-memory repository. The tree is a sample
     LEARNINGS.md                      # task-scoped reflexion log; 5 required bullets from `Anchor:` to `Cross-project promotion:`, plus an optional `Tags:` bullet that rank-learnings.sh scores (ADR-0017, ADR-0071)
     USER_MEMORY.template.md           # bootstrap for /USER_MEMORY.md (ADR-0016)
   scripts/
-    sync-workflow-slash-commands.sh   # optional; copies commands/ to Cursor + Claude Code + Codex (Kimi Code has no command dir, skills only); runtime payload mirrors the spec and recursive wos/ to each selected adapter: ~/.cursor/workflow-docs, ~/.claude/workflow-docs, ~/.codex/workflow-docs and <kimi-home>/workflow-docs; --with-docs adds README/DEMO/stubs/templates; skills sync by default from .claude/skills/ to ~/.claude/skills and ~/.agents/skills (shared by Codex, Kimi and Cursor 3.17.8 or later; ~/.cursor/skills only under --cursor-skills, ADR-0228), --no-skills skips them and --with-skills is kept for backward compatibility; --profile=minimal|core|full picks the command set, minimal by default (see --help)
+    sync-workflow-slash-commands.sh   # optional; copies skills by default, and commands/ to Cursor + Claude Code + Codex only under --cursor-commands, --claude-commands and --codex-prompts (ADR-0250; Kimi Code has no command dir, skills only); runtime payload mirrors the spec and recursive wos/ to each selected adapter: ~/.cursor/workflow-docs, ~/.claude/workflow-docs, ~/.codex/workflow-docs and <kimi-home>/workflow-docs; --with-docs adds README/DEMO/stubs/templates; skills sync by default from .claude/skills/ to ~/.claude/skills and ~/.agents/skills (shared by Codex, Kimi and Cursor 3.17.8 or later; ~/.cursor/skills only under --cursor-skills, ADR-0228), --no-skills skips them and --with-skills is kept for backward compatibility; --profile=minimal|core|full picks the command set, minimal by default (see --help)
     lint-commands.sh                  # validates command file contract, shared-block drift, frontmatter, token-budget overrun, and skills drift (via build-agent-skills.sh --check)
     reconcile-counts.sh               # FIX side of the lint count-marker guard: sets every count:KIND marker across the lint scan-set to the live on-disk count in one pass; --check reports drift without writing; narrow scan-set (never touches the maintainer-local, gitignored _internal/ snapshots)
     sync-shared-blocks.sh             # propagates commands/_shared/<name>.md content into commands that declare the marker
@@ -123,7 +123,7 @@ The workflow operates on a separate task-memory repository. The tree is a sample
   docs/
     FAQ.md                            # user-facing entry point for common questions
     MIGRATION.md                      # adoption + forking + tool migration guide
-    adr/                              # Architecture Decision Records (<!-- count:adrs -->248<!-- /count --> ADR files; 0037 is an intentional gap; highest is 0249)
+    adr/                              # Architecture Decision Records (<!-- count:adrs -->251<!-- /count --> ADR files; 0037 is an intentional gap; highest is 0252)
       README.md                       # index + format + when to write
       template.md                     # ADR template
       0001-proposed-by-default.md     # example; the full list, highest number included, is docs/adr/README.md
@@ -145,8 +145,8 @@ The workflow operates on a separate task-memory repository. The tree is a sample
       <name>/
         SKILL.md                      # generated from commands/<name>.md (flat) OR commands/<name>/SKILL.md
                                       # (folder-shaped) by scripts/build-agent-skills.sh
-                                      # consumed natively by Claude Code; by Cursor, Copilot,
-                                      # OpenAI Codex, Gemini CLI, OpenHands, Goose, Junie, etc.
+                                      # read in place by Claude Code, Cursor and Copilot; Codex,
+                                      # Gemini CLI and Kimi Code read the ~/.agents/skills copy
   .github/
     ISSUE_TEMPLATE/
       bug_report.md

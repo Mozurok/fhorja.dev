@@ -24,7 +24,7 @@ Usage:
   python3 scripts/flow-audit.py --orphans-brief   fast static pass only (for lint)
 
 Provenance of the curated sets below: the 2026-07-11 flow audit
-(projects/bmazurok__my-work-tasks/.../2026-07-10_wos-flow-audit-dryrun-process).
+(docs/adr/0092-flow-audit-dryrun-and-healthy-spine.md).
 Keep them in sync when commands are added; anything never-invoked and not listed
 here surfaces as "cold (review)" so a genuinely new cold command is never hidden.
 """
