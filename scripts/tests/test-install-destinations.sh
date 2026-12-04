@@ -271,7 +271,7 @@ USER_FILES="my-notes.md my-task-init.md review-hard.md"
 # Only the five planted names are compared, so a run that also installs command files into a
 # target cannot pass or fail this check by what the install added.
 left_in() { ls "$H/$1" 2>/dev/null | grep -xE 'my-notes\.md|my-task-init\.md|retired-for-test\.md|review-hard\.md|task-init\.md' | sort | tr '\n' ' '; }
-all_left() { local t out=""; for t in "${CMD_TARGETS[@]}"; do out="$out[$t] $(left_in "$t")"; done; printf '%s' "$out"; }
+all_left() { local t out=""; for t in "${CMD_TARGETS[@]}"; do out="${out}[$t] $(left_in "$t")"; done; printf '%s' "$out"; }
 ALL5="$(for t in "${CMD_TARGETS[@]}"; do printf '[%s] my-notes.md my-task-init.md retired-for-test.md review-hard.md task-init.md ' "$t"; done)"
 USER3="$(for t in "${CMD_TARGETS[@]}"; do printf '[%s] %s ' "$t" "$USER_FILES"; done)"
 
